@@ -1,0 +1,24 @@
+{
+  "tables": {
+    "51100": "Whatsapp Setup",
+    "51101": "Whatsapp Message Queue",
+    "51102": "Whatsapp Log"
+  },
+  "tableextensions": {},
+  "pages": {
+    "51100": "Whatsapp Setup"
+  },
+  "pageextensions": {},
+  "codeunits": {},
+  "reports": {},
+  "reportextensions": {},
+  "permissionsets": {},
+  "enums": {
+    "51100": "Whatsapp Source Type",
+    "51101": "Message Status Type"
+  },
+  "enumextensions": {},
+  "queries": {},
+  "xmlports": {},
+  "profiles": {}
+}

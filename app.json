@@ -1,0 +1,30 @@
+{
+  "id": "71bbc82b-ec2b-41d3-b96b-036143bbd23b",
+  "name": "Whatsapp Extension",
+  "publisher": "Sarin Analytics",
+  "version": "1.0.0.0",
+  "brief": "",
+  "description": "Whatsapp Setup Extension for Microsoft Dynamics 365 Business Central",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "https://www.sarinanalytics.com",
+  "logo": "",
+  "dependencies": [],
+  "screenshots": [],
+  "platform": "1.0.0.0",
+  "application": "27.0.0.0",
+  "idRanges": [
+    {
+      "from": 51100,
+      "to": 51149
+    }
+  ],
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "runtime": "16.0",
+  "features": ["NoImplicitWith"]
+}

@@ -1,0 +1,46 @@
+# AL/Business Central specific
+*.app
+.alpackages/
+.vscode/launch.json
+rad.json
+
+# Build outputs
+bin/
+obj/
+
+# AL Language extension cache
+.alcache/
+
+# Symbol references
+.netpackages/
+
+# Test results
+TestResults/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Log files
+*.log
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Personal/local configuration
+local_settings.json
+
+# Node modules
+node_modules/
