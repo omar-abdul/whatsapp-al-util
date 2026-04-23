@@ -13,7 +13,6 @@ enum 51100 "Whatsapp Source Type"
     {
         Caption = 'Vendor';
     }
-
     value(3; Other)
     {
         Caption = 'Other';

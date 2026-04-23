@@ -11,26 +11,28 @@ table 51101 "Whatsapp Message Queue"
         {
             Caption = 'Entry No.';
             DataClassification = SystemMetadata;
+            AutoIncrement = true;
         }
-        field(2; "Source Type"; Enum "Whatsapp Source Type")
+
+        field(2; "Template Name"; Text[250])
         {
-            Caption = 'Source Type';
-            DataClassification = SystemMetadata;
+            Caption = 'Template Name';
+
         }
-        field(3; "Source No."; Code[20])
-        {
-            Caption = 'Source No.';
-            DataClassification = EndUserIdentifiableInformation;
-        }
-        field(4; "Whatsapp Message"; Text[2048])
-        {
-            Caption = 'Whatsapp Message';
-            DataClassification = EndUserIdentifiableInformation;
-        }
-        field(5; "Reciepient Phone Number"; Text[250])
+        field(3; "Reciepient Phone Number"; Text[250])
         {
             Caption = 'Reciepient Phone Number';
             DataClassification = EndUserIdentifiableInformation;
+        }
+        field(4; "Language Code"; Code[10])
+        {
+            Caption = 'Language Code';
+            DataClassification = SystemMetadata;
+        }
+        field(5; "Components"; Blob)
+        {
+            Caption = 'Components';
+
         }
         field(6; "Date Created"; Date)
         {
@@ -56,6 +58,7 @@ table 51101 "Whatsapp Message Queue"
             InitValue = 0;
             Editable = false;
         }
+
 
 
     }

@@ -2,14 +2,21 @@
   "tables": {
     "51100": "Whatsapp Setup",
     "51101": "Whatsapp Message Queue",
-    "51102": "Whatsapp Log"
+    "51102": "Whatsapp Log",
+    "51103": "Whatsapp Templates"
   },
   "tableextensions": {},
   "pages": {
-    "51100": "Whatsapp Setup"
+    "51100": "Whatsapp Setup",
+    "51101": "Whatsapp Templates",
+    "51102": "Whatsapp Message Queue",
+    "51103": "Whatsapp Logs"
   },
   "pageextensions": {},
-  "codeunits": {},
+  "codeunits": {
+    "51100": "Whatsapp Mgmt",
+    "51101": "Dispatcher"
+  },
   "reports": {},
   "reportextensions": {},
   "permissionsets": {},

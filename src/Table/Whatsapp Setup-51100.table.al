@@ -10,7 +10,7 @@ table 51100 "Whatsapp Setup"
         field(1; "Code"; Code[20])
         {
             Caption = 'Code';
-            DataClassification = SystemMetadata;
+
             InitValue = 'DEFAULT';
 
             trigger OnValidate()
@@ -21,25 +21,30 @@ table 51100 "Whatsapp Setup"
 
 
         }
-        field(2; "Phone Number ID"; Code[20])
-        {
-            Caption = 'Phone Number ID';
-            DataClassification = EndUserPseudonymousIdentifiers;
 
-        }
         field(3; "API URL"; Text[250])
         {
             Caption = 'API URL';
-            DataClassification = CustomerContent;
+
 
         }
         field(4; "Dispatch Method"; Option)
         {
             Caption = 'Dispatch Method';
-            DataClassification = CustomerContent;
+
             OptionMembers = "Task Scheduler","Job Queue";
             OptionCaption = 'Task Scheduler,Job Queue';
 
+        }
+        field(5; "API Version"; Text[10])
+        {
+            Caption = 'API Version';
+            InitValue = 'v25.0';
+        }
+        field(6; "Retry Attempts"; Integer)
+        {
+            Caption = 'Retry Attempts';
+            InitValue = 3;
         }
     }
 
@@ -57,4 +62,45 @@ table 51100 "Whatsapp Setup"
             "Code" := 'DEFAULT';
         end;
     end;
+
+
+    //Isolated Storage Getters and Setters
+    internal procedure SetApiKey(ApiKey: SecretText)
+    begin
+        IsolatedStorage.SetEncrypted(ApiKey_Lbl, ApiKey, DataScope_Module::Module);
+
+    end;
+
+    internal procedure GetApiKey(var ApiKey: SecretText)
+    begin
+        IsolatedStorage.Get(ApiKey_Lbl, DataScope_Module::Module, ApiKey);
+    end;
+
+    internal procedure SetPhoneNumberID(PhoneNumberID: Text[100])
+    begin
+        IsolatedStorage.Set(PhoneNumberID_Lbl, PhoneNumberID, DataScope_Module::Module);
+    end;
+
+    internal procedure GetPhoneNumberID(var PhoneNumberID: Text[100])
+    begin
+        IsolatedStorage.Get(PhoneNumberID_Lbl, DataScope_Module::Module, PhoneNumberID);
+    end;
+
+
+    internal procedure SetWhatsappBusinessID(WhatsappBusinessID: Text[100])
+    begin
+        IsolatedStorage.Set(WhatsappBusinessID_Lbl, WhatsappBusinessID, DataScope_Module::Module);
+    end;
+
+    internal procedure GetWhatsappBusinessID(var WhatsappBusinessID: Text[100])
+    begin
+        IsolatedStorage.Get(WhatsappBusinessID_Lbl, DataScope_Module::Module, WhatsappBusinessID);
+    end;
+
+    var
+        ApiKey_Lbl: Label 'ApiKey', Locked = true;
+        PhoneNumberID_Lbl: Label 'PhoneNumberID', Locked = true;
+        WhatsappBusinessID_Lbl: Label 'WhatsappBusinessID', Locked = true;
+        DataScope_Module: DataScope;
+
 }
