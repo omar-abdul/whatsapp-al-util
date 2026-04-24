@@ -58,6 +58,12 @@ table 51101 "Whatsapp Message Queue"
             InitValue = 0;
             Editable = false;
         }
+        field(11; "Whatsapp Message ID"; Text[100])
+        {
+            Caption = 'Whatsapp Message ID';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
 
 
 

@@ -1,0 +1,202 @@
+namespace SarinAnalytics;
+
+using System.Utilities;
+
+codeunit 51103 "Whatsapp Service"
+{
+    internal procedure UploadFileImp(ContentToBeUploaded: InStream; ApiKey: SecretText; Url: Text; Ext: Text; var MediaId: Text; var ErrorMessage: Text): Boolean
+    var
+        Client: HttpClient;
+        Content: HttpContent;
+        Headers: HttpHeaders;
+
+        Response: HttpResponseMessage;
+        MultiPartBody: TextBuilder;
+        MultiPartBodyOutStream: OutStream;
+        MultiPartBodyInStream: InStream;
+        TempBlob: Codeunit "Temp Blob";
+        Boundary: Text;
+        ResponseMessage: Text;
+        IsSuccessful: Boolean;
+        HttpStatusCode: Integer;
+        FileName: Text;
+        JsonObj: JsonObject;
+        JsonErrObj: JsonObject;
+        JsonTok: JsonToken;
+        CrLf: Text[2];
+    begin
+        Crlf[1] := 13;
+        Crlf[2] := 10;
+        TempBlob.CreateOutStream(MultiPartBodyOutStream);
+        FileName := GenerateRandomString(6) + '.' + Ext;
+
+        Boundary := DelChr(CreateGuid(), '=', '{}');
+        MultiPartBody.AppendLine('--' + Format(Boundary));
+        MultiPartBody.AppendLine('Content-Disposition: form-data; name="messaging_product"');
+        MultiPartBody.AppendLine();
+        MultiPartBody.AppendLine('whatsapp');
+        MultiPartBody.AppendLine();
+        MultiPartBody.AppendLine('--' + Format(Boundary));
+        MultiPartBody.AppendLine('Content-Disposition: form-data; name="file"; filename="' + FileName + '"');
+        //add file Content-Type eg. image/jpeg, image/png. If not known, use application/octet-stream.
+        MultiPartBody.AppendLine('Content-Type: application/octet-stream');
+        MultiPartBody.AppendLine();
+        MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
+
+        CopyStream(MultiPartBodyOutStream, ContentToBeUploaded);
+
+        MultiPartBody.Clear();
+        MultiPartBody.AppendLine();
+        MultiPartBody.AppendLine('--' + Format(Boundary) + '--');
+        MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
+
+        TempBlob.CreateInStream(MultiPartBodyInStream);
+        Content.WriteFrom(MultiPartBodyInStream);
+
+        Content.GetHeaders(Headers);
+        if Headers.Contains('Content-Type') then
+            Headers.Remove('Content-Type');
+        Headers.Add('Content-Type', 'multipart/form-data; boundary="' + Format(Boundary) + '"');
+
+        Headers := Client.DefaultRequestHeaders();
+        Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
+        IsSuccessful := Client.Post(Url, Content, Response);
+
+        if not IsSuccessful then begin
+            ErrorMessage := 'Http Error: Failed to Call the API';
+            exit(false);
+        end;
+
+        if not Response.IsSuccessStatusCode() then begin
+            HttpStatusCode := response.HttpStatusCode();
+            // handle the error (depending on the HTTP status code)
+            Response.Content().ReadAs(ResponseMessage);
+            ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
+            exit(false);
+        end;
+        Response.Content().ReadAs(ResponseMessage);
+        JsonObj.ReadFrom(ResponseMessage);
+        if not JsonObj.Get('id', JsonTok) then begin
+            if JsonObj.Get('error', JsonTok) then begin
+                ErrorMessage := 'Full Error Object: ' + Format(JsonTok) + CrLf;
+            end;
+            exit(false);
+        end
+        else begin
+            MediaId := JsonTok.AsValue().AsText();
+        end;
+        exit(true);
+
+    end;
+
+
+    local procedure GenerateRandomString(Length: Integer): Text
+    var
+        Chars: Text;
+        Result: Text;
+        i: Integer;
+    begin
+        Chars := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+
+
+        for i := 1 to Length do
+            Result += CopyStr(Chars, Random(StrLen(Chars)), 1);
+
+        exit(Result);
+    end;
+
+
+    internal procedure GetTemplates(URL: Text; var Templates: JsonArray; ApiKey: SecretText; var ErrorMessage: Text): Boolean
+    var
+        Client: HttpClient;
+        Content: HttpContent;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        ResponseMessage: Text;
+        IsSuccessful: Boolean;
+        HttpStatusCode: Integer;
+        JsonObj: JsonObject;
+        JsonTok: JsonToken;
+        CrLf: Text[2];
+    begin
+        CrLf[1] := 13;
+        CrLf[2] := 10;
+        Content.GetHeaders(Headers);
+        Headers.Add('Content-Type', 'application/json');
+        Headers := Client.DefaultRequestHeaders();
+        Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
+        IsSuccessful := Client.Get(URL, Response);
+        if not IsSuccessful then begin
+
+            ErrorMessage := 'Http Error: Failed to Call the API';
+            exit(false);
+        end;
+        if not Response.IsSuccessStatusCode() then begin
+            Response.Content().ReadAs(ResponseMessage);
+            ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
+            exit(false);
+            HttpStatusCode := response.HttpStatusCode();
+
+        end;
+        Response.Content().ReadAs(ResponseMessage);
+        JsonObj.ReadFrom(ResponseMessage);
+        if not JsonObj.Get('data', JsonTok) then begin
+            ErrorMessage := 'No data found in the response';
+            exit(false);
+        end;
+        Templates := JsonTok.AsArray();
+        exit(true);
+    end;
+
+    internal procedure SendMessageIndividualImp(URL: Text; Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ApiKey: SecretText; var ResponseMessage: Text; var ErrorMessage: Text): Boolean
+    var
+        Client: HttpClient;
+        Content: HttpContent;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        IsSuccessful: Boolean;
+        HttpStatusCode: Integer;
+        JsonObj: JsonObject;
+        JsonTok: JsonToken;
+        CrLf: Text[2];
+        RequestBody: JsonObject;
+        LanguageObject: JsonObject;
+        TemplateObject: JsonObject;
+
+        RequestBodyText: Text;
+    begin
+        CrLf[1] := 13;
+        CrLf[2] := 10;
+        Content.GetHeaders(Headers);
+        Headers.Add('Content-Type', 'application/json');
+        RequestBody.Add('messaging_product', 'whatsapp');
+        RequestBody.Add('recipient_type', 'individual');
+        RequestBody.Add('to', Reciepent);
+        RequestBody.Add('type', 'template');
+
+        TemplateObject.Add('name', TemplateName);
+        LanguageObject.Add('code', LanguageCode);
+        TemplateObject.Add('language', LanguageObject);
+        RequestBody.Add('template', TemplateObject);
+
+        RequestBody.Add('components', Components);
+        RequestBody.WriteTo(RequestBodyText);
+        Content.WriteFrom(RequestBodyText);
+        Headers := Client.DefaultRequestHeaders();
+        Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
+        IsSuccessful := Client.Post(URL, Content, Response);
+        if not IsSuccessful then begin
+            ErrorMessage := 'Http Error: Failed to Call the API';
+            exit(false);
+        end;
+        if not Response.IsSuccessStatusCode() then begin
+            HttpStatusCode := response.HttpStatusCode();
+            Response.Content().ReadAs(ResponseMessage);
+            ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
+            exit(false);
+        end;
+        Response.Content().ReadAs(ResponseMessage);
+        exit(true);
+
+    end;
+}

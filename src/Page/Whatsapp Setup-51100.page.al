@@ -101,7 +101,7 @@ page 51100 "Whatsapp Setup"
     begin
         // Create or resume job queue
         JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
-        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"Dispatcher");
+        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"WA Dispatcher");
         if JobQueueEntry.FindFirst() then begin
             if Rec."Dispatch Method" = Rec."Dispatch Method"::"Job Queue" then
                 JobQueueEntry.SetStatus(JobQueueEntry.Status::"Ready")
@@ -114,7 +114,7 @@ page 51100 "Whatsapp Setup"
             // 2. Create the Job Queue Entry programmatically
             JobQueueEntry.Init();
             JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
-            JobQueueEntry."Object ID to Run" := Codeunit::"Dispatcher";
+            JobQueueEntry."Object ID to Run" := Codeunit::"WA Dispatcher";
             JobQueueEntry.Insert(true);
 
             // 3. Configure Recurrence (e.g., run every 2 minutes)

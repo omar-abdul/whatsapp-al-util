@@ -15,7 +15,11 @@
   "pageextensions": {},
   "codeunits": {
     "51100": "Whatsapp Mgmt",
-    "51101": "Dispatcher"
+    "51101": "Dispatcher",
+    "51102": "Logger",
+    "51103": "Whatsapp Service",
+    "51104": "Send Taskscheduler",
+    "51105": "Send Taskscheduler Err"
   },
   "reports": {},
   "reportextensions": {},

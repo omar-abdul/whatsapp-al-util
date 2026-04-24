@@ -21,4 +21,8 @@ enum 51101 "Message Status Type"
     {
         Caption = 'Failed';
     }
+    value(4; "On Hold")
+    {
+        Caption = 'On Hold';
+    }
 }

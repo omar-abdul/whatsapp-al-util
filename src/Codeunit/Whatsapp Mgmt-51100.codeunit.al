@@ -6,117 +6,163 @@ codeunit 51100 "Whatsapp Mgmt"
 {
 
 
+    procedure InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text): Boolean
+    var
+        WhatsappMessageQueue: Record "Whatsapp Message Queue";
+        OutStr: OutStream;
+        InStr: InStream;
+        TempBlob: Codeunit "Temp Blob";
 
-    internal procedure SyncTemplates()
     begin
+
+        WhatsappMessageQueue.Init();
+        WhatsappMessageQueue."Reciepient Phone Number" := Reciepent;
+        WhatsappMessageQueue."Template Name" := TemplateName;
+        WhatsappMessageQueue."Language Code" := LanguageCode;
+        WhatsappMessageQueue."Components".CreateOutStream(OutStr);
+        OutStr.WriteText(Components);
+        WhatsappMessageQueue."Message Status" := WhatsappMessageQueue."Message Status"::Pending;
+        WhatsappMessageQueue."Date Created" := Today();
+        WhatsappMessageQueue."Retry Count" := 0;
+        WhatsappMessageQueue."Error Message" := '';
+        WhatsappMessageQueue.Insert(true);
+        exit(true);
     end;
 
-    procedure UploadFile(FileInstream: InStream; Ext: Text): Text
+    procedure Send(WAmsg: Record "Whatsapp Message Queue")
     var
-        WhatsappSetup: Record "Whatsapp Setup";
-        ResponseMessage: Text;
-        ErrorMessage: Text;
-        WhatsappLog: Record "Whatsapp Log";
+        Dispatcher: Codeunit "WA Dispatcher";
     begin
         WhatsappSetup.Get();
-        if UploadFileImp(FileInstream, WhatsappSetup."API URL", Ext, ResponseMessage, ErrorMessage) then begin
-            WhatsappLog.Init();
-            WhatsappLog."Log Message" := 'File Uploaded Successfully: ' + ResponseMessage;
-            WhatsappLog."Log Date" := CurrentDateTime();
-            WhatsappLog.Insert();
-            exit(ResponseMessage);
-        end else begin
-            WhatsappLog.Init();
-            WhatsappLog."Log Message" := 'File Uploaded Failed: ' + ErrorMessage;
-            WhatsappLog."Log Date" := CurrentDateTime();
-            WhatsappLog.Insert();
+        if (WhatsappSetup."Dispatch Method" = WhatsappSetup."Dispatch Method"::"Task Scheduler") then
+            Dispatcher.ScheduleTask(WAmsg, 10000)
+        else
+            // Job queue already initialization and running already handled on setup changed
+            exit
+    end;
+
+
+
+
+
+
+    procedure SendMessageTypeIndividual(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; var StatusResponse: Text; var WAId: Text): Boolean
+    var
+        ResponseMessage: Text;
+        ErrorMessage: Text;
+        WhatsappMessageQueue: Record "Whatsapp Message Queue";
+        URL: Text;
+        ApiKey: SecretText;
+        PhoneNumberID: Text[100];
+        JsonObj: JsonObject;
+        JsonTok: JsonToken;
+
+    begin
+        WhatsappSetup.Get();
+        WhatsappSetup.GetPhoneNumberID(PhoneNumberID);
+        URL := WhatsappSetup."API URL" + PhoneNumberID + '/messages';
+        WhatsappSetup.GetApiKey(ApiKey);
+
+
+
+
+        if (Reciepent = '') or (TemplateName = '') or (LanguageCode = '') then begin
+            Error('Reciepent, TemplateName and LanguageCode are required');
+        end;
+        Logger.Log('Sending Message to ' + Reciepent + ' with Template ' + TemplateName + ' and Language ' + LanguageCode);
+
+        if WhatsappService.SendMessageIndividualImp(URL, Reciepent, TemplateName, LanguageCode, Components, ApiKey, ResponseMessage, ErrorMessage) then begin
+            Logger.Log('Message Sent Successfully' + ResponseMessage);
+            JsonObj.ReadFrom(ResponseMessage);
+            if (JsonObj.get('messages', JsonTok)) then begin
+                if JsonTok.AsArray().Get(0, JsonTok) then begin
+                    StatusResponse := JsonTok.AsObject().Get('message_status', JsonTok).ToText();
+                    WAId := JsonTok.AsObject().Get('id', JsonTok).ToText();
+                end
+
+            end;
+            exit(true);
+
+        end
+        else begin
+            Logger.Log('Message Sent Failed: ' + ErrorMessage);
+            ErrorMessage := 'Message Sent Failed: ' + ErrorMessage;
             Error(ErrorMessage);
         end;
     end;
 
-    local procedure UploadFileImp(ContentToBeUploaded: InStream; Url: Text; Ext: Text; var ResMessage: Text; var ErrorMessage: Text): Boolean
+
+    internal procedure SyncTemplates(): boolean
     var
-        Client: HttpClient;
-        Content: HttpContent;
-        Headers: HttpHeaders;
-        Response: HttpResponseMessage;
-        MultiPartBody: TextBuilder;
-        MultiPartBodyOutStream: OutStream;
-        MultiPartBodyInStream: InStream;
-        TempBlob: Codeunit "Temp Blob";
-        Boundary: Text;
-        ResponseMessage: Text;
-        IsSuccessful: Boolean;
-        HttpStatusCode: Integer;
-        FileName: Text;
+        WhatsappTemplates: Record "Whatsapp Templates";
+        WABusinessId: Text[100];
+        URL: Text;
+        Templates: JsonArray;
+        ErrorMessage: Text;
+        ApiKey: SecretText;
+
+        JsonTok: JsonToken;
+
+
+
     begin
+        WhatsappSetup.get();
+        WhatsappSetup.GetWhatsappBusinessID(WABusinessId);
 
-        TempBlob.CreateOutStream(MultiPartBodyOutStream);
-        FileName := GenerateRandomString(10) + '.' + Ext;
+        URL := WhatsappSetup."API URL" + '/' + WhatsappSetup."API Version" + '/' + WABusinessId + '/message_templates?fields=id,name,language,category,status,parameter_format';
+        WhatsappSetup.GetApiKey(ApiKey);
+        Logger.Log('Starting to Sync Templates...');
 
-        Boundary := CreateGuid();
-        MultiPartBody.AppendLine('--' + Format(Boundary));
-        MultiPartBody.AppendLine('Content-Disposition: form-data; name="messaging_product"');
-        MultiPartBody.AppendLine();
-        MultiPartBody.AppendLine('whatsapp');
-        MultiPartBody.AppendLine();
-        MultiPartBody.AppendLine('--' + Format(Boundary));
-        MultiPartBody.AppendLine('Content-Disposition: form-data; name="file"; filename="' + FileName + '"');
-        //add file Content-Type eg. image/jpeg, image/png. If not known, use application/octet-stream.
-        MultiPartBody.AppendLine('Content-Type: application/octet-stream');
-        MultiPartBody.AppendLine();
-        MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
+        if WhatsappService.GetTemplates(URL, Templates, ApiKey, ErrorMessage) then begin
 
-        CopyStream(MultiPartBodyOutStream, ContentToBeUploaded);
-
-        MultiPartBody.Clear();
-        MultiPartBody.AppendLine();
-        MultiPartBody.AppendLine('--' + Format(Boundary) + '--');
-        MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
-
-        TempBlob.CreateInStream(MultiPartBodyInStream);
-        Content.WriteFrom(MultiPartBodyInStream);
-
-        Content.GetHeaders(Headers);
-        if Headers.Contains('Content-Type') then
-            Headers.Remove('Content-Type');
-        Headers.Add('Content-Type', 'multipart/form-data; boundary="' + Format(Boundary) + '"');
-
-        IsSuccessful := Client.Post(Url, Content, Response);
-
-        if not IsSuccessful then begin
-            // handle the error
-            Response.Content().ReadAs(ResponseMessage);
-            ErrorMessage := ResponseMessage;
+            foreach JsonTok in Templates do begin
+                WhatsappTemplates.Init();
+                WhatsappTemplates."Template ID" := JsonTok.AsObject().Get('id', JsonTok).ToText();
+                WhatsappTemplates."Template Name" := JsonTok.AsObject().Get('name', JsonTok).ToText();
+                WhatsappTemplates."Language Code" := JsonTok.AsObject().Get('language', JsonTok).ToText();
+                WhatsappTemplates.Category := JsonTok.AsObject().Get('category', JsonTok).ToText();
+                WhatsappTemplates.Status := JsonTok.AsObject().Get('status', JsonTok).ToText();
+                WhatsappTemplates.Insert();
+            end;
+            Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
+            exit(true);
+        end else begin
+            Logger.Log('Templates Sync Failed: ' + ErrorMessage);
             exit(false);
         end;
 
-        if not Response.IsSuccessStatusCode() then begin
-            HttpStatusCode := response.HttpStatusCode();
-            // handle the error (depending on the HTTP status code)
-            Response.Content().ReadAs(ResponseMessage);
-            ErrorMessage := ResponseMessage;
-            exit(false);
-        end;
-        Response.Content().ReadAs(ResponseMessage);
-        ResMessage := ResponseMessage;
-        exit(true);
 
     end;
 
-
-    local procedure GenerateRandomString(Length: Integer): Text
+    procedure UploadFile(FileInstream: InStream; Ext: Text): Text
     var
-        Chars: Text;
-        Result: Text;
-        i: Integer;
+
+        ErrorMessage: Text;
+        URL: Text;
+        PhoneNumberID: Text[100];
+
+        MediaId: Text;
+        ApiKey: SecretText;
     begin
-        Chars := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        Randomize(); // <-- seed it
 
-        for i := 1 to Length do
-            Result += CopyStr(Chars, Random(StrLen(Chars)), 1);
+        WhatsappSetup.Get();
+        WhatsappSetup.GetPhoneNumberID(PhoneNumberID);
+        URL := WhatsappSetup."API URL" + '/' + WhatsappSetup."API Version" + '/' + PhoneNumberID + '/media';
+        WhatsappSetup.GetApiKey(ApiKey);
 
-        exit(Result);
+        if WhatsappService.UploadFileImp(FileInstream, ApiKey, URL, Ext, MediaId, ErrorMessage) then begin
+            Logger.Log('File Uploaded Successfully: ' + MediaId);
+
+            exit(MediaId);
+        end else begin
+            Logger.Log('File Uploaded Failed: ' + ErrorMessage);
+            Error(ErrorMessage);
+        end;
     end;
+
+    var
+        WhatsappService: Codeunit "Whatsapp Service";
+        WhatsappSetup: Record "Whatsapp Setup";
+        Logger: Codeunit Logger;
+
 }
