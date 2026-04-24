@@ -13,17 +13,20 @@ codeunit 51105 "Send Taskscheduler Err"
         WASetup: Record "Whatsapp Setup";
         Dispatcher: Codeunit "WA Dispatcher";
     begin
+        WASetup.Get();
+        if not MessageQueue.Find() then
+            exit;
 
-        // Optional: reschedule if under retry limit
-        if MessageQueue."Retry Count" >= WASetup."Retry Attempts" then
+        MessageQueue."Retry Count" += 1;
+        MessageQueue."Error Message" := CopyStr(GetLastErrorText(), 1, MaxStrLen(MessageQueue."Error Message"));
+
+        if MessageQueue."Retry Count" <= WASetup."Retry Attempts" then
             Dispatcher.ScheduleTask(MessageQueue, 30000)
-        else begin
-            if not MessageQueue.Find() then
-                exit;
-            MessageQueue."Error Message" := CopyStr(GetLastErrorText(), 1, 250);
-            MessageQueue.Modify(true);
-            Commit();
-        end;
+        else
+            MessageQueue."Message Status" := MessageQueue."Message Status"::Failed;
+
+        MessageQueue.Modify(true);
+        Commit();
 
 
     end;

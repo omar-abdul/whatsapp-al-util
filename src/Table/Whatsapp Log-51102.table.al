@@ -11,6 +11,7 @@ table 51102 "Whatsapp Log"
         {
             Caption = 'Entry No.';
             DataClassification = SystemMetadata;
+            AutoIncrement = true;
         }
         field(2; "Log Message"; Text[500])
         {

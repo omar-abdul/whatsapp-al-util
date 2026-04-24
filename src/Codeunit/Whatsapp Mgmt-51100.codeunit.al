@@ -86,8 +86,9 @@ codeunit 51100 "Whatsapp Mgmt"
         end
         else begin
             Logger.Log('Message Sent Failed: ' + ErrorMessage);
-            ErrorMessage := 'Message Sent Failed: ' + ErrorMessage;
-            Error(ErrorMessage);
+            StatusResponse := CopyStr(ErrorMessage, 1, MaxStrLen(StatusResponse));
+            WAId := '';
+            exit(false);
         end;
     end;
 

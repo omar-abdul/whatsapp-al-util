@@ -5,50 +5,58 @@ codeunit 51104 "Send Taskscheduler"
     TableNo = "Whatsapp Message Queue";
     trigger OnRun()
     begin
-        SendMessage(Rec)
+        SendMessage(Rec);
     end;
 
     procedure SendMessage(var WAMsg: Record "Whatsapp Message Queue")
     var
-
-        RecordsProcessed: Integer;
         WAsetup: Record "Whatsapp Setup";
         WAmgmt: Codeunit "Whatsapp Mgmt";
+        Dispatcher: Codeunit "WA Dispatcher";
         CmpText: Text;
         Instr: InStream;
         StatusTxt: Text;
         WAId: Text;
     begin
-        RecordsProcessed := 0;
+        if WAmsg."Entry No." = 0 then
+            exit;
+
         WAsetup.Get();
+        if WAmsg."Message Status" <> WAmsg."Message Status"::Pending then
+            exit;
 
-        WAmsg.SetFilter("Message Status", '%1', WAmsg."Message Status"::Pending);
-        WAmsg.SetFilter("Retry Count", '<=%1', WAsetup."Retry Attempts");
-        if WAmsg.FindSet() then begin
-            repeat
-                WAmsg.Components.CreateInStream(Instr);
-                Instr.ReadText(CmpText);
+        if WAmsg."Retry Count" > WAsetup."Retry Attempts" then begin
+            WAmsg."Message Status" := WAmsg."Message Status"::Failed;
+            WAmsg.Modify();
+            Commit();
+            exit;
+        end;
 
+        WAmsg.Components.CreateInStream(Instr);
+        Instr.ReadText(CmpText);
 
-                if WAmgmt.SendMessageTypeIndividual(WAmsg."Reciepient Phone Number", WAmsg."Template Name", WAmsg."Language Code", CmpText, StatusTxt, WAId) then begin
-                    if (StatusTxt = 'accepted') then
-                        WAmsg."Message Status" := WAmsg."Message Status"::Sent
-                    else if StatusTxt = 'held_for_quality_assessment' then
-                        WAmsg."Message Status" := WAmsg."Message Status"::"On Hold"
-                    else
-                        WAmsg."Message Status" := WAmsg."Message Status"::Failed;
+        if WAmgmt.SendMessageTypeIndividual(WAmsg."Reciepient Phone Number", WAmsg."Template Name", WAmsg."Language Code", CmpText, StatusTxt, WAId) then begin
+            if (StatusTxt = 'accepted') then
+                WAmsg."Message Status" := WAmsg."Message Status"::Sent
+            else if StatusTxt = 'held_for_quality_assessment' then
+                WAmsg."Message Status" := WAmsg."Message Status"::"On Hold"
+            else
+                WAmsg."Message Status" := WAmsg."Message Status"::Failed;
 
-                    RecordsProcessed += 1;
-                    WAmsg."Whatsapp Message ID" := WaId;
-                    WAmsg.Modify();
-                    Commit();
+            WAmsg."Whatsapp Message ID" := WaId;
+            WAmsg."Error Message" := '';
+            WAmsg.Modify();
+            Commit();
+        end else begin
+            WAmsg."Retry Count" += 1;
+            WAmsg."Error Message" := CopyStr(StatusTxt, 1, MaxStrLen(WAmsg."Error Message"));
+            if WAmsg."Retry Count" <= WAsetup."Retry Attempts" then
+                Dispatcher.ScheduleTask(WAmsg, 30000)
+            else
+                WAmsg."Message Status" := WAmsg."Message Status"::Failed;
 
-                end;
-                if RecordsProcessed >= 100 then
-                    exit;
-
-            until WAmsg.Next() = 0;
-
+            WAmsg.Modify();
+            Commit();
         end;
     end;
 }

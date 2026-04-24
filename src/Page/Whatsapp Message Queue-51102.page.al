@@ -32,14 +32,22 @@ page 51102 "Whatsapp Message Queue"
     {
         area(Processing)
         {
-            action(ActionName)
+            action(ScheduleSend)
             {
                 ApplicationArea = All;
-                Caption = 'Action Name';
+                Caption = 'Schedule Send';
+                ToolTip = 'Schedules pending messages for sending when Dispatch Method is Task Scheduler.';
 
                 trigger OnAction()
+                var
+                    Dispatcher: Codeunit "WA Dispatcher";
+                    ScheduledCount: Integer;
                 begin
-                    // Action logic here
+                    ScheduledCount := Dispatcher.SchedulePendingBulk();
+                    if ScheduledCount = 0 then
+                        Message('No pending messages were scheduled. Ensure Dispatch Method is Task Scheduler and queue has pending records.')
+                    else
+                        Message('%1 message(s) scheduled for sending.', ScheduledCount);
                 end;
             }
         }

@@ -35,9 +35,17 @@ codeunit 51101 "WA Dispatcher"
 
                     RecordsProcessed += 1;
                     WAmsg."Whatsapp Message ID" := WaId;
+                    WAmsg."Error Message" := '';
                     WAmsg.Modify();
                     Commit();
 
+                end else begin
+                    WAmsg."Retry Count" += 1;
+                    WAmsg."Error Message" := CopyStr(StatusTxt, 1, MaxStrLen(WAmsg."Error Message"));
+                    if WAmsg."Retry Count" > WAsetup."Retry Attempts" then
+                        WAmsg."Message Status" := WAmsg."Message Status"::Failed;
+                    WAmsg.Modify();
+                    Commit();
                 end;
                 if RecordsProcessed >= 100 then
                     exit;
@@ -62,6 +70,28 @@ codeunit 51101 "WA Dispatcher"
     begin
         NotBefore := CurrentDateTime() + DelayMs;
         TaskScheduler.CreateTask(Codeunit::"Send Taskscheduler", Codeunit::"Send Taskscheduler Err", true, CompanyName, NotBefore, Wamsg.RecordId)
+    end;
+
+    internal procedure SchedulePendingBulk(): Integer
+    var
+        WAmsg: Record "Whatsapp Message Queue";
+        WAsetup: Record "Whatsapp Setup";
+        ScheduledCount: Integer;
+    begin
+        ScheduledCount := 0;
+        WAsetup.Get();
+        if WAsetup."Dispatch Method" <> WAsetup."Dispatch Method"::"Task Scheduler" then
+            exit(ScheduledCount);
+
+        WAmsg.SetFilter("Message Status", '%1', WAmsg."Message Status"::Pending);
+        WAmsg.SetFilter("Retry Count", '<=%1', WAsetup."Retry Attempts");
+        if WAmsg.FindSet() then
+            repeat
+                ScheduleTask(WAmsg, 1000);
+                ScheduledCount += 1;
+            until WAmsg.Next() = 0;
+
+        exit(ScheduledCount);
     end;
 
 

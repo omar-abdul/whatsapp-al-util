@@ -162,6 +162,7 @@ codeunit 51103 "Whatsapp Service"
         RequestBody: JsonObject;
         LanguageObject: JsonObject;
         TemplateObject: JsonObject;
+        ComponentsArray: JsonArray;
 
         RequestBodyText: Text;
     begin
@@ -177,9 +178,14 @@ codeunit 51103 "Whatsapp Service"
         TemplateObject.Add('name', TemplateName);
         LanguageObject.Add('code', LanguageCode);
         TemplateObject.Add('language', LanguageObject);
+        if Components <> '' then begin
+            if not ComponentsArray.ReadFrom(Components) then begin
+                ErrorMessage := 'Invalid components JSON payload. Expected a JSON array.';
+                exit(false);
+            end;
+            TemplateObject.Add('components', ComponentsArray);
+        end;
         RequestBody.Add('template', TemplateObject);
-
-        RequestBody.Add('components', Components);
         RequestBody.WriteTo(RequestBodyText);
         Content.WriteFrom(RequestBodyText);
         Headers := Client.DefaultRequestHeaders();
