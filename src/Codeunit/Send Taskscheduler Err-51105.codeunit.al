@@ -5,6 +5,7 @@ codeunit 51105 "Send Taskscheduler Err"
     TableNo = "Whatsapp Message Queue";
     trigger onRun()
     begin
+        HandleFailure(Rec);
     end;
 
     local procedure HandleFailure(var MessageQueue: Record "Whatsapp Message Queue")

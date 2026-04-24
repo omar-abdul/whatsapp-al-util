@@ -133,9 +133,9 @@ codeunit 51103 "Whatsapp Service"
         end;
         if not Response.IsSuccessStatusCode() then begin
             Response.Content().ReadAs(ResponseMessage);
+            HttpStatusCode := response.HttpStatusCode();
             ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
             exit(false);
-            HttpStatusCode := response.HttpStatusCode();
 
         end;
         Response.Content().ReadAs(ResponseMessage);

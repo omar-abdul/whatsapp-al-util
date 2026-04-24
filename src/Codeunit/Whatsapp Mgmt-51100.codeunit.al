@@ -60,7 +60,7 @@ codeunit 51100 "Whatsapp Mgmt"
     begin
         WhatsappSetup.Get();
         WhatsappSetup.GetPhoneNumberID(PhoneNumberID);
-        URL := WhatsappSetup."API URL" + PhoneNumberID + '/messages';
+        URL := WhatsappSetup."API URL" + '/' + WhatsappSetup."API Version" + '/' + PhoneNumberID + '/messages';
         WhatsappSetup.GetApiKey(ApiKey);
 
 
@@ -114,6 +114,8 @@ codeunit 51100 "Whatsapp Mgmt"
         Logger.Log('Starting to Sync Templates...');
 
         if WhatsappService.GetTemplates(URL, Templates, ApiKey, ErrorMessage) then begin
+            WhatsappTemplates.DeleteAll();
+
 
             foreach JsonTok in Templates do begin
                 WhatsappTemplates.Init();
@@ -123,6 +125,7 @@ codeunit 51100 "Whatsapp Mgmt"
                 WhatsappTemplates.Category := JsonTok.AsObject().Get('category', JsonTok).ToText();
                 WhatsappTemplates.Status := JsonTok.AsObject().Get('status', JsonTok).ToText();
                 WhatsappTemplates.Insert();
+                Commit();
             end;
             Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
             exit(true);
