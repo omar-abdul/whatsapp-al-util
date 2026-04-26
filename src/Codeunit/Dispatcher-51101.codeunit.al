@@ -87,7 +87,7 @@ codeunit 51101 "WA Dispatcher"
         WAmsg.SetFilter("Retry Count", '<=%1', WAsetup."Retry Attempts");
         if WAmsg.FindSet() then
             repeat
-                ScheduleTask(WAmsg, 1000);
+                ScheduleTask(WAmsg, 60 * 1000 + Random(3000));
                 ScheduledCount += 1;
             until WAmsg.Next() = 0;
 

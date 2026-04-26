@@ -73,7 +73,10 @@ table 51100 "Whatsapp Setup"
 
     internal procedure GetApiKey(var ApiKey: SecretText)
     begin
-        IsolatedStorage.Get(ApiKey_Lbl, DataScope_Module::Module, ApiKey);
+        if IsolatedStorage.Contains(ApiKey_Lbl, DataScope_Module::Module) then begin
+            IsolatedStorage.Get(ApiKey_Lbl, DataScope_Module::Module, ApiKey);
+        end else
+            ApiKey := SecretText.SecretStrSubstNo('');
     end;
 
     internal procedure SetPhoneNumberID(PhoneNumberID: Text[100])
@@ -83,7 +86,10 @@ table 51100 "Whatsapp Setup"
 
     internal procedure GetPhoneNumberID(var PhoneNumberID: Text[100])
     begin
-        IsolatedStorage.Get(PhoneNumberID_Lbl, DataScope_Module::Module, PhoneNumberID);
+        if IsolatedStorage.Contains(PhoneNumberID_Lbl, DataScope_Module::Module) then begin
+            IsolatedStorage.Get(PhoneNumberID_Lbl, DataScope_Module::Module, PhoneNumberID);
+        end else
+            PhoneNumberID := '';
     end;
 
 
@@ -94,7 +100,10 @@ table 51100 "Whatsapp Setup"
 
     internal procedure GetWhatsappBusinessID(var WhatsappBusinessID: Text[100])
     begin
-        IsolatedStorage.Get(WhatsappBusinessID_Lbl, DataScope_Module::Module, WhatsappBusinessID);
+        if IsolatedStorage.Contains(WhatsappBusinessID_Lbl, DataScope_Module::Module) then begin
+            IsolatedStorage.Get(WhatsappBusinessID_Lbl, DataScope_Module::Module, WhatsappBusinessID);
+        end else
+            WhatsappBusinessID := '';
     end;
 
     var

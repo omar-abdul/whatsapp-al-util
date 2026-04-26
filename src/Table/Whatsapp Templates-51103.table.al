@@ -32,6 +32,11 @@ table 51103 "Whatsapp Templates"
             Caption = 'Status';
             DataClassification = SystemMetadata;
         }
+        field(6; "Parameter Format"; Text[250])
+        {
+            Caption = 'Parameter Format';
+            DataClassification = SystemMetadata;
+        }
     }
 
     keys

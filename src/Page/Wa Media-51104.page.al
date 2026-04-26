@@ -1,0 +1,55 @@
+namespace SarinAnalytics;
+
+page 51104 "Wa Media"
+{
+    PageType = List;
+    SourceTable = "Wa Media";
+    ApplicationArea = All;
+    UsageCategory = Administration;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(list)
+            {
+                Caption = 'General';
+                field("Media Id"; Rec."Media Id") { }
+                field("Media Type"; Rec."Media Type") { }
+                field("Date Uploaded"; Rec."Date Uploaded") { }
+                field("Days Remaining"; DaysRemaining) { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(DownloadMedia)
+            {
+                ApplicationArea = All;
+                Caption = 'Download';
+                ToolTip = 'Downloads the selected media file from WhatsApp.';
+                Image = ExportFile;
+
+                trigger OnAction()
+                var
+                    WhatsappMgmt: Codeunit "Whatsapp Mgmt";
+                begin
+                    WhatsappMgmt.DownloadMedia(Rec."Media Id", Rec."Media Type");
+                end;
+            }
+        }
+    }
+
+
+    var
+        DaysRemaining: Integer;
+
+    trigger OnAfterGetRecord()
+    begin
+        DaysRemaining := 30 - (Today() - Rec."Date Uploaded");
+
+    end;
+}

@@ -3,14 +3,16 @@
     "51100": "Whatsapp Setup",
     "51101": "Whatsapp Message Queue",
     "51102": "Whatsapp Log",
-    "51103": "Whatsapp Templates"
+    "51103": "Whatsapp Templates",
+    "51104": "Wa Media"
   },
   "tableextensions": {},
   "pages": {
     "51100": "Whatsapp Setup",
     "51101": "Whatsapp Templates",
     "51102": "Whatsapp Message Queue",
-    "51103": "Whatsapp Logs"
+    "51103": "Whatsapp Logs",
+    "51104": "Wa Media"
   },
   "pageextensions": {},
   "codeunits": {
@@ -19,7 +21,9 @@
     "51102": "Logger",
     "51103": "Whatsapp Service",
     "51104": "Send Taskscheduler",
-    "51105": "Send Taskscheduler Err"
+    "51105": "Send Taskscheduler Err",
+    "51106": "Installation Event",
+    "51107": "Media Cleanup"
   },
   "reports": {},
   "reportextensions": {},

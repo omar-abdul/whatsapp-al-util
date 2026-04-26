@@ -103,6 +103,8 @@ codeunit 51100 "Whatsapp Mgmt"
         ApiKey: SecretText;
 
         JsonTok: JsonToken;
+        JsnObject: JsonObject;
+        TempToken: JsonToken;
 
 
 
@@ -119,14 +121,21 @@ codeunit 51100 "Whatsapp Mgmt"
 
 
             foreach JsonTok in Templates do begin
+                JsnObject := JsonTok.AsObject();
                 WhatsappTemplates.Init();
-                WhatsappTemplates."Template ID" := JsonTok.AsObject().Get('id', JsonTok).ToText();
-                WhatsappTemplates."Template Name" := JsonTok.AsObject().Get('name', JsonTok).ToText();
-                WhatsappTemplates."Language Code" := JsonTok.AsObject().Get('language', JsonTok).ToText();
-                WhatsappTemplates.Category := JsonTok.AsObject().Get('category', JsonTok).ToText();
-                WhatsappTemplates.Status := JsonTok.AsObject().Get('status', JsonTok).ToText();
+                JsnObject.Get('id', TempToken);
+                WhatsappTemplates."Template ID" := TempToken.AsValue().AsText();
+                JsnObject.Get('name', TempToken);
+                WhatsappTemplates."Template Name" := TempToken.AsValue().AsText();
+                JsnObject.Get('language', TempToken);
+                WhatsappTemplates."Language Code" := TempToken.AsValue().AsText();
+                JsnObject.Get('category', TempToken);
+                WhatsappTemplates.Category := TempToken.AsValue().AsText();
+                JsnObject.Get('status', TempToken);
+                WhatsappTemplates.Status := TempToken.AsValue().AsText();
+                JsnObject.Get('parameter_format', TempToken);
+                WhatsappTemplates."Parameter Format" := TempToken.AsValue().AsText();
                 WhatsappTemplates.Insert();
-                Commit();
             end;
             Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
             exit(true);
@@ -138,7 +147,7 @@ codeunit 51100 "Whatsapp Mgmt"
 
     end;
 
-    procedure UploadFile(FileInstream: InStream; Ext: Text): Text
+    procedure UploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; ReferenceType: Text[100]; TableNo: Integer): Text
     var
 
         ErrorMessage: Text;
@@ -147,6 +156,7 @@ codeunit 51100 "Whatsapp Mgmt"
 
         MediaId: Text;
         ApiKey: SecretText;
+        WAMedia: Record "Wa Media";
     begin
 
         WhatsappSetup.Get();
@@ -156,12 +166,57 @@ codeunit 51100 "Whatsapp Mgmt"
 
         if WhatsappService.UploadFileImp(FileInstream, ApiKey, URL, Ext, MediaId, ErrorMessage) then begin
             Logger.Log('File Uploaded Successfully: ' + MediaId);
+            WAMedia.Init();
+            WAMedia."Media Id" := MediaId;
+            WAMedia."Media Type" := Ext;
+            WAMedia."Date Uploaded" := Today();
+            WAMedia."Reference No." := ReferenceNo;
+            WAMedia."Reference Type" := ReferenceType;
+            WAMedia."Table No." := TableNo;
+            WAMedia.Insert(true);
+
 
             exit(MediaId);
         end else begin
             Logger.Log('File Uploaded Failed: ' + ErrorMessage);
             Error(ErrorMessage);
         end;
+    end;
+
+    procedure DownloadMedia(MediaId: Text; MediaType: Text)
+    var
+        ErrorMessage: Text;
+        MetadataUrl: Text;
+        PhoneNumberID: Text[100];
+        ApiKey: SecretText;
+        DownloadUrl: Text;
+        MimeType: Text;
+        TempBlob: Codeunit "Temp Blob";
+        FileInStream: InStream;
+        FileName: Text;
+        FileExtension: Text;
+    begin
+        if MediaId = '' then
+            Error('Media Id is required.');
+
+        WhatsappSetup.Get();
+        WhatsappSetup.GetPhoneNumberID(PhoneNumberID);
+        WhatsappSetup.GetApiKey(ApiKey);
+        MetadataUrl := WhatsappSetup."API URL" + '/' + WhatsappSetup."API Version" + '/' + MediaId + '?phone_number_id=' + PhoneNumberID;
+
+        if not WhatsappService.GetMediaDownloadUrl(MetadataUrl, ApiKey, DownloadUrl, MimeType, ErrorMessage) then
+            Error(ErrorMessage);
+
+        if not WhatsappService.DownloadMediaFile(DownloadUrl, ApiKey, TempBlob, ErrorMessage) then
+            Error(ErrorMessage);
+
+        TempBlob.CreateInStream(FileInStream);
+        FileExtension := MediaType;
+        if FileExtension = '' then
+            FileExtension := 'bin';
+        FileName := MediaId + '.' + FileExtension;
+        DownloadFromStream(FileInStream, 'Download WhatsApp Media', '', '', FileName);
+        Logger.Log('Media downloaded successfully. Media Id: ' + MediaId);
     end;
 
     var

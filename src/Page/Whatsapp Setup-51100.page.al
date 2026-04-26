@@ -64,6 +64,10 @@ page 51100 "Whatsapp Setup"
                     end;
 
                 }
+                field("API Version"; Rec."API Version")
+                {
+                    Caption = 'API Version';
+                }
                 field("Retry Attempts"; Rec."Retry Attempts")
                 {
                     Caption = 'Retry Attempts';

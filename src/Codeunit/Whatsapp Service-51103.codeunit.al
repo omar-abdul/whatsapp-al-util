@@ -122,6 +122,7 @@ codeunit 51103 "Whatsapp Service"
         CrLf[1] := 13;
         CrLf[2] := 10;
         Content.GetHeaders(Headers);
+        Headers.Remove('Content-Type');
         Headers.Add('Content-Type', 'application/json');
         Headers := Client.DefaultRequestHeaders();
         Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
@@ -204,5 +205,88 @@ codeunit 51103 "Whatsapp Service"
         Response.Content().ReadAs(ResponseMessage);
         exit(true);
 
+    end;
+
+    internal procedure GetMediaDownloadUrl(URL: Text; ApiKey: SecretText; var DownloadUrl: Text; var MimeType: Text; var ErrorMessage: Text): Boolean
+    var
+        Client: HttpClient;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        IsSuccessful: Boolean;
+        HttpStatusCode: Integer;
+        ResponseMessage: Text;
+        JsonObj: JsonObject;
+        JsonTok: JsonToken;
+        CrLf: Text[2];
+    begin
+        CrLf[1] := 13;
+        CrLf[2] := 10;
+        Headers := Client.DefaultRequestHeaders();
+        Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
+        IsSuccessful := Client.Get(URL, Response);
+        if not IsSuccessful then begin
+            ErrorMessage := 'Http Error: Failed to Call the API';
+            exit(false);
+        end;
+
+        if not Response.IsSuccessStatusCode() then begin
+            HttpStatusCode := Response.HttpStatusCode();
+            Response.Content().ReadAs(ResponseMessage);
+            ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
+            exit(false);
+        end;
+
+        Response.Content().ReadAs(ResponseMessage);
+        if not JsonObj.ReadFrom(ResponseMessage) then begin
+            ErrorMessage := 'Invalid media metadata response.';
+            exit(false);
+        end;
+
+        if not JsonObj.Get('url', JsonTok) then begin
+            ErrorMessage := 'Media URL not found in response.';
+            exit(false);
+        end;
+        DownloadUrl := JsonTok.AsValue().AsText();
+
+        MimeType := '';
+        if JsonObj.Get('mime_type', JsonTok) then
+            MimeType := JsonTok.AsValue().AsText();
+
+        exit(true);
+    end;
+
+    internal procedure DownloadMediaFile(URL: Text; ApiKey: SecretText; var TempBlob: Codeunit "Temp Blob"; var ErrorMessage: Text): Boolean
+    var
+        Client: HttpClient;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        IsSuccessful: Boolean;
+        HttpStatusCode: Integer;
+        ResponseMessage: Text;
+        ResponseInStream: InStream;
+        TempOutStream: OutStream;
+        CrLf: Text[2];
+    begin
+        CrLf[1] := 13;
+        CrLf[2] := 10;
+        Headers := Client.DefaultRequestHeaders();
+        Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
+        IsSuccessful := Client.Get(URL, Response);
+        if not IsSuccessful then begin
+            ErrorMessage := 'Http Error: Failed to download media';
+            exit(false);
+        end;
+
+        if not Response.IsSuccessStatusCode() then begin
+            HttpStatusCode := Response.HttpStatusCode();
+            Response.Content().ReadAs(ResponseMessage);
+            ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
+            exit(false);
+        end;
+
+        Response.Content().ReadAs(ResponseInStream);
+        TempBlob.CreateOutStream(TempOutStream);
+        CopyStream(TempOutStream, ResponseInStream);
+        exit(true);
     end;
 }

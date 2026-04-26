@@ -23,7 +23,7 @@ page 51101 "Whatsapp Templates"
                 field(Category; Rec.Category) { }
                 field("Language Code"; Rec."Language Code") { }
                 field(Status; Rec.Status) { }
-                field(SystemCreatedBy; Rec.SystemCreatedBy) { }
+                field("Parameter Format"; Rec."Parameter Format") { }
             }
         }
     }

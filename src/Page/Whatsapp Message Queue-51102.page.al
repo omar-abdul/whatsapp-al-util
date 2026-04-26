@@ -2,7 +2,7 @@ namespace SarinAnalytics;
 
 page 51102 "Whatsapp Message Queue"
 {
-    PageType = Card;
+    PageType = List;
     SourceTable = "Whatsapp Message Queue";
     ApplicationArea = All;
     UsageCategory = Lists;
