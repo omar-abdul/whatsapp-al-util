@@ -31,15 +31,14 @@ codeunit 51103 "Whatsapp Service"
         FileName := GenerateRandomString(6) + '.' + Ext;
 
         Boundary := DelChr(CreateGuid(), '=', '{}');
-        MultiPartBody.AppendLine('--' + Format(Boundary));
+        MultiPartBody.AppendLine('--' + Boundary);
         MultiPartBody.AppendLine('Content-Disposition: form-data; name="messaging_product"');
         MultiPartBody.AppendLine();
         MultiPartBody.AppendLine('whatsapp');
-        MultiPartBody.AppendLine();
-        MultiPartBody.AppendLine('--' + Format(Boundary));
+        MultiPartBody.AppendLine('--' + Boundary);
         MultiPartBody.AppendLine('Content-Disposition: form-data; name="file"; filename="' + FileName + '"');
         //add file Content-Type eg. image/jpeg, image/png. If not known, use application/octet-stream.
-        MultiPartBody.AppendLine('Content-Type: application/octet-stream');
+        MultiPartBody.AppendLine('Content-Type: application/pdf');
         MultiPartBody.AppendLine();
         MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
 
@@ -47,7 +46,7 @@ codeunit 51103 "Whatsapp Service"
 
         MultiPartBody.Clear();
         MultiPartBody.AppendLine();
-        MultiPartBody.AppendLine('--' + Format(Boundary) + '--');
+        MultiPartBody.AppendLine('--' + Boundary + '--');
         MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
 
         TempBlob.CreateInStream(MultiPartBodyInStream);
@@ -56,7 +55,7 @@ codeunit 51103 "Whatsapp Service"
         Content.GetHeaders(Headers);
         if Headers.Contains('Content-Type') then
             Headers.Remove('Content-Type');
-        Headers.Add('Content-Type', 'multipart/form-data; boundary="' + Format(Boundary) + '"');
+        Headers.Add('Content-Type', 'multipart/form-data; boundary=' + Boundary);
 
         Headers := Client.DefaultRequestHeaders();
         Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
@@ -164,13 +163,13 @@ codeunit 51103 "Whatsapp Service"
         LanguageObject: JsonObject;
         TemplateObject: JsonObject;
         ComponentsArray: JsonArray;
+        ComponentsObject: JsonObject;
 
         RequestBodyText: Text;
     begin
         CrLf[1] := 13;
         CrLf[2] := 10;
-        Content.GetHeaders(Headers);
-        Headers.Add('Content-Type', 'application/json');
+
         RequestBody.Add('messaging_product', 'whatsapp');
         RequestBody.Add('recipient_type', 'individual');
         RequestBody.Add('to', Reciepent);
@@ -188,7 +187,11 @@ codeunit 51103 "Whatsapp Service"
         end;
         RequestBody.Add('template', TemplateObject);
         RequestBody.WriteTo(RequestBodyText);
+        Message(RequestBodyText);
         Content.WriteFrom(RequestBodyText);
+        Content.GetHeaders(Headers);
+        Headers.Remove('Content-Type');
+        Headers.Add('Content-Type', 'application/json');
         Headers := Client.DefaultRequestHeaders();
         Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
         IsSuccessful := Client.Post(URL, Content, Response);

@@ -17,6 +17,7 @@ codeunit 51104 "Send Taskscheduler"
         Instr: InStream;
         StatusTxt: Text;
         WAId: Text;
+        LineText: Text;
     begin
         if WAmsg."Entry No." = 0 then
             exit;
@@ -31,9 +32,16 @@ codeunit 51104 "Send Taskscheduler"
             Commit();
             exit;
         end;
+        WAMsg.CalcFields(Components);
+        if not WAMsg.Components.HasValue() then
+            exit;
 
         WAmsg.Components.CreateInStream(Instr);
-        Instr.ReadText(CmpText);
+        Clear(CmpText);
+        while not Instr.EOS() do begin
+            Instr.ReadText(LineText);
+            CmpText += LineText;
+        end;
 
         if WAmgmt.SendMessageTypeIndividual(WAmsg."Reciepient Phone Number", WAmsg."Template Name", WAmsg."Language Code", CmpText, StatusTxt, WAId) then begin
             if (StatusTxt = 'accepted') then

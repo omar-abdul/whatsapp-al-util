@@ -3,7 +3,7 @@ using System.Utilities;
 
 codeunit 51101 "WA Dispatcher"
 {
-    local procedure ProcessMsgQueue()
+    procedure ProcessMsgQueue()
     var
         WAmsg: Record "Whatsapp Message Queue";
         RecordsProcessed: Integer;
@@ -11,6 +11,7 @@ codeunit 51101 "WA Dispatcher"
         WAmgmt: Codeunit "Whatsapp Mgmt";
         CmpText: Text;
         Instr: InStream;
+        lineText: Text;
         StatusTxt: Text;
         WAId: Text;
     begin
@@ -21,8 +22,15 @@ codeunit 51101 "WA Dispatcher"
         WAmsg.SetFilter("Retry Count", '<=%1', WAsetup."Retry Attempts");
         if WAmsg.FindSet() then begin
             repeat
+                WAmsg.CalcFields(Components);
+                if not WAmsg.Components.HasValue() then
+                    exit;
+                Clear(CmpText);
                 WAmsg.Components.CreateInStream(Instr);
-                Instr.ReadText(CmpText);
+                while not Instr.EOS() do begin
+                    Instr.ReadText(LineText);
+                    CmpText += LineText;
+                end;
 
 
                 if WAmgmt.SendMessageTypeIndividual(WAmsg."Reciepient Phone Number", WAmsg."Template Name", WAmsg."Language Code", CmpText, StatusTxt, WAId) then begin
@@ -54,14 +62,7 @@ codeunit 51101 "WA Dispatcher"
         end;
     end;
 
-    internal procedure CreateTaskScheduler()
 
-    begin
-        if TaskScheduler.CanCreateTask() then begin
-            TaskScheduler.CreateTask(Codeunit::"Send Taskscheduler", Codeunit::"Send Taskscheduler Err", true, CompanyName, CurrentDateTime + 60 * 1000)
-        end;
-
-    end;
 
     internal procedure ScheduleTask(var WAmsg: Record "Whatsapp Message Queue"; Delayms: Integer)
     var

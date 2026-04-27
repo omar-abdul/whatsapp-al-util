@@ -29,16 +29,7 @@ table 51104 "Wa Media"
             Caption = 'Reference No.';
             DataClassification = SystemMetadata;
         }
-        field(5; "Reference Type"; Text[100])
-        {
-            Caption = 'Reference Type';
-            DataClassification = SystemMetadata;
-        }
-        field(7; "Table No."; Integer)
-        {
-            Caption = 'Table No.';
-            DataClassification = SystemMetadata;
-        }
+
     }
 
     keys

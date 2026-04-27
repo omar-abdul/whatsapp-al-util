@@ -46,7 +46,7 @@ table 51101 "Whatsapp Message Queue"
             Caption = 'Message Status';
             DataClassification = SystemMetadata;
         }
-        field(8; "Error Message"; Text[250])
+        field(8; "Error Message"; Text[2048])
         {
             Caption = 'Error Message';
             DataClassification = SystemMetadata;
@@ -64,8 +64,21 @@ table 51101 "Whatsapp Message Queue"
             DataClassification = SystemMetadata;
             Editable = false;
         }
-
-
+        field(12; "Reference No."; Code[30])
+        {
+            Caption = 'Reference No.';
+            DataClassification = SystemMetadata;
+        }
+        field(13; "Reference Type"; Text[50])
+        {
+            Caption = 'Reference Type';
+            DataClassification = SystemMetadata;
+        }
+        field(14; "Table No."; Integer)
+        {
+            Caption = 'Table No.';
+            DataClassification = SystemMetadata;
+        }
 
     }
 

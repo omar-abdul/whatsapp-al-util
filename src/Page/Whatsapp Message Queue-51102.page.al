@@ -50,6 +50,57 @@ page 51102 "Whatsapp Message Queue"
                         Message('%1 message(s) scheduled for sending.', ScheduledCount);
                 end;
             }
+            action("Check Components")
+            {
+                ApplicationArea = All;
+                Caption = 'Check Components';
+                ToolTip = 'Checks the components of the message.';
+
+                trigger OnAction()
+                var
+                    CmpText: Text;
+                    Instr: InStream;
+                    LineText: Text;
+                begin
+                    Rec.CalcFields(Components);
+                    if not Rec.Components.HasValue() then
+                        exit;
+                    Rec.Components.CreateInStream(Instr);
+                    Clear(CmpText);
+                    while not Instr.EOS() do begin
+                        Instr.ReadText(LineText);
+                        CmpText += LineText;
+                    end;
+                    Message(CmpText);
+                end;
+            }
+            action("Process Queue")
+            {
+                ApplicationArea = All;
+                Caption = 'Process Queue';
+                ToolTip = 'Processes the queue.';
+
+                trigger OnAction()
+                var
+                    Dispatcher: Codeunit "WA Dispatcher";
+                begin
+                    Dispatcher.ProcessMsgQueue();
+                end;
+            }
+            action("Reset")
+            {
+                ApplicationArea = All;
+                Caption = 'Reset';
+                ToolTip = 'Resets the queue.';
+
+                trigger OnAction()
+                begin
+                    Rec."Retry Count" := 0;
+                    Rec."Error Message" := '';
+                    Rec."Message Status" := Rec."Message Status"::Pending;
+                    Rec.Modify();
+                end;
+            }
         }
     }
 }

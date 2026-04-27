@@ -57,6 +57,7 @@ page 51100 "Whatsapp Setup"
                     ToolTip = 'Specifies the API key for the Whatsapp API.';
                     ExtendedDatatype = Masked;
                     Editable = PageEdit;
+
                     trigger OnValidate()
                     var
                     begin
@@ -72,6 +73,14 @@ page 51100 "Whatsapp Setup"
                 {
                     Caption = 'Retry Attempts';
                 }
+                field("API Key Exists"; ApiKeyExists)
+                {
+                    Caption = 'API Key Exists';
+                    Editable = false;
+                    AboutText = 'Automatically set based on the API key stored in the isolated storage.';
+                    ToolTip = 'Automatically set based on the API key stored in the isolated storage.';
+
+                }
             }
         }
     }
@@ -85,6 +94,8 @@ page 51100 "Whatsapp Setup"
 
         Rec.GetPhoneNumberID(PhoneNumberID);
         Rec.GetWhatsappBusinessID(WhatsappBusinessID);
+        Rec.GetApiKey(ApiSecretText);
+        ApiKeyExists := not ApiSecretText.IsEmpty();
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -97,6 +108,8 @@ page 51100 "Whatsapp Setup"
         ApiKey: Text;
         PhoneNumberID: Text[100];
         WhatsappBusinessID: Text[100];
+        ApiSecretText: SecretText;
+        ApiKeyExists: Boolean;
 
 
     procedure HandleJobQueueSetup()

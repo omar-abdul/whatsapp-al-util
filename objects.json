@@ -4,7 +4,8 @@
     "51101": "Whatsapp Message Queue",
     "51102": "Whatsapp Log",
     "51103": "Whatsapp Templates",
-    "51104": "Wa Media"
+    "51104": "Wa Media",
+    "51105": "Wa Media Staging"
   },
   "tableextensions": {},
   "pages": {
@@ -23,7 +24,9 @@
     "51104": "Send Taskscheduler",
     "51105": "Send Taskscheduler Err",
     "51106": "Installation Event",
-    "51107": "Media Cleanup"
+    "51107": "Media Cleanup",
+    "51108": "Upload Staged Media Task",
+    "51109": "Upload Staged Media Task Err"
   },
   "reports": {},
   "reportextensions": {},

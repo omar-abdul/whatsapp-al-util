@@ -3,9 +3,13 @@ namespace SarinAnalytics;
 page 51104 "Wa Media"
 {
     PageType = List;
+    Caption = 'Wa Media List';
     SourceTable = "Wa Media";
     ApplicationArea = All;
     UsageCategory = Administration;
+    InsertAllowed = false;
+    ModifyAllowed = false;
+    DeleteAllowed = false;
 
     layout
     {

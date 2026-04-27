@@ -6,7 +6,7 @@ codeunit 51100 "Whatsapp Mgmt"
 {
 
 
-    procedure InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text): Boolean
+    procedure InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer): Boolean
     var
         WhatsappMessageQueue: Record "Whatsapp Message Queue";
         OutStr: OutStream;
@@ -19,15 +19,60 @@ codeunit 51100 "Whatsapp Mgmt"
         WhatsappMessageQueue."Reciepient Phone Number" := Reciepent;
         WhatsappMessageQueue."Template Name" := TemplateName;
         WhatsappMessageQueue."Language Code" := LanguageCode;
-        WhatsappMessageQueue."Components".CreateOutStream(OutStr);
+        WhatsappMessageQueue."Components".CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.WriteText(Components);
         WhatsappMessageQueue."Message Status" := WhatsappMessageQueue."Message Status"::Pending;
         WhatsappMessageQueue."Date Created" := Today();
         WhatsappMessageQueue."Retry Count" := 0;
         WhatsappMessageQueue."Error Message" := '';
+        WhatsappMessageQueue."Reference No." := ReferenceNo;
+        WhatsappMessageQueue."Reference Type" := ReferenceType;
+        WhatsappMessageQueue."Table No." := TableNo;
         WhatsappMessageQueue.Insert(true);
+
+
         exit(true);
     end;
+
+
+    procedure InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecId: RecordId): Boolean
+    var
+        WhatsappMessageQueue: Record "Whatsapp Message Queue";
+        OutStr: OutStream;
+        InStr: InStream;
+        TempBlob: Codeunit "Temp Blob";
+
+    begin
+
+        WhatsappMessageQueue.Init();
+        WhatsappMessageQueue."Reciepient Phone Number" := Reciepent;
+        WhatsappMessageQueue."Template Name" := TemplateName;
+        WhatsappMessageQueue."Language Code" := LanguageCode;
+        WhatsappMessageQueue."Components".CreateOutStream(OutStr, TextEncoding::UTF8);
+        OutStr.WriteText(Components);
+        if not WithMedia then
+            WhatsappMessageQueue."Message Status" := WhatsappMessageQueue."Message Status"::Pending
+        else
+            WhatsappMessageQueue."Message Status" := WhatsappMessageQueue."Message Status"::Incomplete;
+
+        WhatsappMessageQueue."Date Created" := Today();
+        WhatsappMessageQueue."Retry Count" := 0;
+        WhatsappMessageQueue."Error Message" := '';
+        WhatsappMessageQueue."Reference No." := ReferenceNo;
+        WhatsappMessageQueue."Reference Type" := ReferenceType;
+        WhatsappMessageQueue."Table No." := TableNo;
+        WhatsappMessageQueue.Insert(true);
+
+        if WithMedia then begin
+            TaskScheduler.CreateTask(Codeunit::"Upload Staged Media Task", Codeunit::"Upload Staged Media Task Err", true, CompanyName, CurrentDateTime() + 5000, StagedMediaRecId);
+            Logger.log('Message Queue inserted succesfully: ' + Format(WhatsappMessageQueue."Entry No."));
+            Logger.log('Media task created');
+        end;
+
+        exit(true);
+    end;
+
+
 
     procedure Send(WAmsg: Record "Whatsapp Message Queue")
     var
@@ -56,15 +101,14 @@ codeunit 51100 "Whatsapp Mgmt"
         PhoneNumberID: Text[100];
         JsonObj: JsonObject;
         JsonTok: JsonToken;
+        StatusTok: JsonToken;
+        IdTok: JsonToken;
 
     begin
         WhatsappSetup.Get();
         WhatsappSetup.GetPhoneNumberID(PhoneNumberID);
         URL := WhatsappSetup."API URL" + '/' + WhatsappSetup."API Version" + '/' + PhoneNumberID + '/messages';
         WhatsappSetup.GetApiKey(ApiKey);
-
-
-
 
         if (Reciepent = '') or (TemplateName = '') or (LanguageCode = '') then begin
             Error('Reciepent, TemplateName and LanguageCode are required');
@@ -76,8 +120,10 @@ codeunit 51100 "Whatsapp Mgmt"
             JsonObj.ReadFrom(ResponseMessage);
             if (JsonObj.get('messages', JsonTok)) then begin
                 if JsonTok.AsArray().Get(0, JsonTok) then begin
-                    StatusResponse := JsonTok.AsObject().Get('message_status', JsonTok).ToText();
-                    WAId := JsonTok.AsObject().Get('id', JsonTok).ToText();
+                    JsonTok.AsObject().Get('message_status', StatusTok);
+                    StatusResponse := StatusTok.AsValue().AsText();
+                    JsonTok.AsObject().Get('id', IdTok);
+                    WAId := IdTok.AsValue().AsText();
                 end
 
             end;
@@ -147,7 +193,7 @@ codeunit 51100 "Whatsapp Mgmt"
 
     end;
 
-    procedure UploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; ReferenceType: Text[100]; TableNo: Integer): Text
+    procedure UploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]): Text
     var
 
         ErrorMessage: Text;
@@ -171,8 +217,7 @@ codeunit 51100 "Whatsapp Mgmt"
             WAMedia."Media Type" := Ext;
             WAMedia."Date Uploaded" := Today();
             WAMedia."Reference No." := ReferenceNo;
-            WAMedia."Reference Type" := ReferenceType;
-            WAMedia."Table No." := TableNo;
+
             WAMedia.Insert(true);
 
 
@@ -217,6 +262,36 @@ codeunit 51100 "Whatsapp Mgmt"
         FileName := MediaId + '.' + FileExtension;
         DownloadFromStream(FileInStream, 'Download WhatsApp Media', '', '', FileName);
         Logger.Log('Media downloaded successfully. Media Id: ' + MediaId);
+    end;
+
+
+
+    procedure UploadMediaStaging(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId;
+    var
+        WaMediaStaging: Record "Wa Media Staging";
+        OutStream: OutStream;
+    begin
+        if Placeholder = '' then
+            Placeholder := GenerateRandomPlaceholder();
+
+        WaMediaStaging.Init();
+        WaMediaStaging.Placeholder := Placeholder;
+        WaMediaStaging.FileBlob.CreateOutStream(OutStream);
+        CopyStream(OutStream, FileInstream);
+        WaMediaStaging.Status := WaMediaStaging.Status::Pending;
+        WaMediaStaging."Reference No." := ReferenceNo;
+        WaMediaStaging."File Extension" := FileExt;
+        WaMediaStaging.Insert(true);
+        Logger.Log('Media Staging Inserted Successfully: ' + Format(WaMediaStaging."Entry No."));
+        exit(WaMediaStaging.RecordId);
+    end;
+
+    procedure GenerateRandomPlaceholder(): Text
+    var
+        RandomToken: Text;
+    begin
+        RandomToken := DelChr(Format(CreateGuid()), '=', '{}-');
+        exit('<placeholder>' + CopyStr(RandomToken, 1, 20) + '<placeholder>');
     end;
 
     var
