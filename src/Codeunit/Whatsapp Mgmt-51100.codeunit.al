@@ -115,7 +115,7 @@ codeunit 51100 "Whatsapp Mgmt"
         end;
         Logger.Log('Sending Message to ' + Reciepent + ' with Template ' + TemplateName + ' and Language ' + LanguageCode);
 
-        if WhatsappService.SendMessageIndividualImp(URL, Reciepent, TemplateName, LanguageCode, Components, ApiKey, ResponseMessage, ErrorMessage) then begin
+        if WhatsappService.SendTemplateMessageIndividualImp(URL, Reciepent, TemplateName, LanguageCode, Components, ApiKey, ResponseMessage, ErrorMessage) then begin
             Logger.Log('Message Sent Successfully' + ResponseMessage);
             JsonObj.ReadFrom(ResponseMessage);
             if (JsonObj.get('messages', JsonTok)) then begin

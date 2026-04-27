@@ -45,11 +45,11 @@ page 51100 "Whatsapp Setup"
                     Caption = 'Dispatch Method';
                     ToolTip = 'Specifies the method to dispatch the message. Task Scheduler sends the message immediately, while Job Queue sends the message asynchronously.';
                     AboutText = 'Specifies the method to dispatch the message. Task Scheduler sends the message immediately, while Job Queue sends the message asynchronously.';
-
                     trigger OnValidate()
                     begin
                         HandleJobQueueSetup();
                     end;
+
                 }
                 field("API Key"; ApiKey)
                 {
@@ -111,30 +111,28 @@ page 51100 "Whatsapp Setup"
         ApiSecretText: SecretText;
         ApiKeyExists: Boolean;
 
-
-    procedure HandleJobQueueSetup()
+    local procedure HandleJobQueueSetup()
     var
         JobQueueEntry: Record "Job Queue Entry";
+
     begin
-        // Create or resume job queue
+
+
         JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
         JobQueueEntry.SetRange("Object ID to Run", Codeunit::"WA Dispatcher");
+
         if JobQueueEntry.FindFirst() then begin
-            if Rec."Dispatch Method" = Rec."Dispatch Method"::"Job Queue" then
+            if Rec."Dispatch Method" = rec."Dispatch Method"::"Job Queue" then
                 JobQueueEntry.SetStatus(JobQueueEntry.Status::"Ready")
             else
                 JobQueueEntry.SetStatus(JobQueueEntry.Status::"On Hold");
-
-        end
-        else begin
-
-            // 2. Create the Job Queue Entry programmatically
+        end else begin
             JobQueueEntry.Init();
+            JobQueueEntry.ID := CreateGuid();
             JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
             JobQueueEntry."Object ID to Run" := Codeunit::"WA Dispatcher";
-            JobQueueEntry.Insert(true);
 
-            // 3. Configure Recurrence (e.g., run every 2 minutes)
+            // Set recurrence BEFORE calling Insert(true)
             JobQueueEntry."Run on Mondays" := true;
             JobQueueEntry."Run on Tuesdays" := true;
             JobQueueEntry."Run on Wednesdays" := true;
@@ -143,13 +141,19 @@ page 51100 "Whatsapp Setup"
             JobQueueEntry."Run on Saturdays" := true;
             JobQueueEntry."Run on Sundays" := true;
             JobQueueEntry."No. of Minutes between Runs" := 2;
+            JobQueueEntry.Insert(true);
+            // FIX: Set a Starting Time so BC can calculate the next interval reliably
+            JobQueueEntry.Validate("Recurring Job", true);
+            JobQueueEntry.Validate("Starting Time", 000000T);
+            JobQueueEntry.Validate("Maximum No. of Attempts to Run", 3);
+            JobQueueEntry.Validate("Earliest Start Date/Time", CurrentDateTime);
+
+
             JobQueueEntry.Modify(true);
 
-            // 4. Start the Job Queue automatically
+            // Start the Job Queue automatically
             Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
         end;
-
-
     end;
 
     [NonDebuggable]
