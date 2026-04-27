@@ -11,10 +11,11 @@ codeunit 51107 "Media Cleanup"
     var
         WAMedia: Record "Wa Media";
         Logger: Codeunit Logger;
-        CutoffDate: Date;
+        CutoffDate: DateTime;
         DeletedCount: Integer;
     begin
-        CutoffDate := CalcDate('<-30D>', Today());
+        CutoffDate := CreateDateTime(CalcDate('<-30D>', Today()), 000000T);
+
         WAMedia.SetFilter("Date Uploaded", '..%1', CutoffDate);
         DeletedCount := WAMedia.Count();
         if DeletedCount > 0 then begin

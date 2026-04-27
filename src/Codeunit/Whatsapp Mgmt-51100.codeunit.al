@@ -215,7 +215,7 @@ codeunit 51100 "Whatsapp Mgmt"
             WAMedia.Init();
             WAMedia."Media Id" := MediaId;
             WAMedia."Media Type" := Ext;
-            WAMedia."Date Uploaded" := Today();
+            WAMedia."Date Uploaded" := CurrentDateTime();
             WAMedia."Reference No." := ReferenceNo;
 
             WAMedia.Insert(true);

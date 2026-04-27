@@ -7,34 +7,38 @@ table 51104 "Wa Media"
 
     fields
     {
-        field(1; "Media Id"; Text[100])
+        field(1; "Entry No."; Integer)
+        {
+            Caption = 'Entry No.';
+            DataClassification = SystemMetadata;
+        }
+        field(2; "Media Id"; Text[100])
         {
             Caption = 'Media Id';
             DataClassification = SystemMetadata;
         }
-        field(2; "Media Type"; Text[100])
+        field(3; "Media Type"; Text[100])
         {
             Caption = 'Media Type';
             DataClassification = SystemMetadata;
         }
-
-
-        field(3; "Date Uploaded"; Date)
+        field(4; "Date Uploaded"; DateTime)
         {
             Caption = 'Date Uploaded';
             DataClassification = SystemMetadata;
         }
-        field(4; "Reference No."; Code[30])
+        field(5; "Reference No."; Code[30])
         {
             Caption = 'Reference No.';
             DataClassification = SystemMetadata;
         }
 
+
     }
 
     keys
     {
-        key(PK; "Media Id")
+        key(PK; "Entry No.", "Media Id")
         {
             Clustered = true;
         }
