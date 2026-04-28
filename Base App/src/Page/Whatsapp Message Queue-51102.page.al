@@ -24,6 +24,14 @@ page 51102 "Whatsapp Message Queue"
                 field("Message Status"; Rec."Message Status") { }
                 field("Error Message"; Rec."Error Message") { }
                 field("Retry Count"; Rec."Retry Count") { }
+                field("Attempt Count"; Rec."Attempt Count") { }
+                field("Last Attempt At"; Rec."Last Attempt At") { }
+                field("Last Error At"; Rec."Last Error At") { }
+                field("Processing Started At"; Rec."Processing Started At") { }
+                field("Processing Worker Id"; Rec."Processing Worker Id") { }
+                field("Scheduled At"; Rec."Scheduled At") { }
+                field("Next Attempt At"; Rec."Next Attempt At") { }
+                field("Scheduled By"; Rec."Scheduled By") { }
             }
         }
     }
@@ -83,7 +91,11 @@ page 51102 "Whatsapp Message Queue"
                 trigger OnAction()
                 var
                     Dispatcher: Codeunit "WA Dispatcher";
+                    WASetup: Record "Whatsapp Setup";
                 begin
+                    WASetup.Get();
+                    if WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler" then
+                        Error('Process Queue is disabled when Dispatch Method is Task Scheduler. Use Schedule Send instead.');
                     Dispatcher.ProcessMsgQueue();
                 end;
             }
@@ -94,11 +106,10 @@ page 51102 "Whatsapp Message Queue"
                 ToolTip = 'Resets the queue.';
 
                 trigger OnAction()
+                var
+                    WAMgmt: Codeunit "Whatsapp Mgmt";
                 begin
-                    Rec."Retry Count" := 0;
-                    Rec."Error Message" := '';
-                    Rec."Message Status" := Rec."Message Status"::Pending;
-                    Rec.Modify();
+                    WAMgmt.ResetMessageForRetry(Rec);
                 end;
             }
         }

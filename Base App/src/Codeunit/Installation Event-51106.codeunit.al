@@ -7,14 +7,10 @@ codeunit 51106 "Installation Event"
     Subtype = Install;
 
     trigger OnInstallAppPerCompany()
-    var
-        MyAppInfo: ModuleInfo;
     begin
-        NavApp.GetCurrentModuleInfo(MyAppInfo);
-        if MyAppInfo.DataVersion = Version.Create(1, 0, 0, 1) then begin
-            EnsureMediaCleanupJobQueue();
-            HandleJobQueueSetup();
-        end
+        // Keep install bootstrap idempotent and run on first install and upgrades.
+        EnsureMediaCleanupJobQueue();
+        HandleJobQueueSetup();
     end;
 
     local procedure EnsureMediaCleanupJobQueue()

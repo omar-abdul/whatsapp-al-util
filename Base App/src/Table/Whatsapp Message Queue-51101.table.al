@@ -79,6 +79,55 @@ table 51101 "Whatsapp Message Queue"
             Caption = 'Table No.';
             DataClassification = SystemMetadata;
         }
+        field(15; "Attempt Count"; Integer)
+        {
+            Caption = 'Attempt Count';
+            DataClassification = SystemMetadata;
+            InitValue = 0;
+            Editable = false;
+        }
+        field(16; "Last Attempt At"; DateTime)
+        {
+            Caption = 'Last Attempt At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(17; "Last Error At"; DateTime)
+        {
+            Caption = 'Last Error At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(18; "Processing Started At"; DateTime)
+        {
+            Caption = 'Processing Started At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(19; "Processing Worker Id"; Text[100])
+        {
+            Caption = 'Processing Worker Id';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(20; "Scheduled At"; DateTime)
+        {
+            Caption = 'Scheduled At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(21; "Next Attempt At"; DateTime)
+        {
+            Caption = 'Next Attempt At';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
+        field(22; "Scheduled By"; Text[50])
+        {
+            Caption = 'Scheduled By';
+            DataClassification = SystemMetadata;
+            Editable = false;
+        }
 
     }
 
@@ -87,6 +136,9 @@ table 51101 "Whatsapp Message Queue"
         key(PK; "Entry No.")
         {
             Clustered = true;
+        }
+        key(StatusAttempt; "Message Status", "Next Attempt At", "Entry No.")
+        {
         }
     }
 }

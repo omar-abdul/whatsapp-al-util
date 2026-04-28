@@ -20,6 +20,7 @@ codeunit 51103 "Whatsapp Service"
         IsSuccessful: Boolean;
         HttpStatusCode: Integer;
         FileName: Text;
+        ContentType: Text;
         JsonObj: JsonObject;
         JsonErrObj: JsonObject;
         JsonTok: JsonToken;
@@ -31,14 +32,14 @@ codeunit 51103 "Whatsapp Service"
         FileName := GenerateRandomString(6) + '.' + Ext;
 
         Boundary := DelChr(CreateGuid(), '=', '{}');
+        ContentType := GetMimeTypeByExtension(Ext);
         MultiPartBody.AppendLine('--' + Boundary);
         MultiPartBody.AppendLine('Content-Disposition: form-data; name="messaging_product"');
         MultiPartBody.AppendLine();
         MultiPartBody.AppendLine('whatsapp');
         MultiPartBody.AppendLine('--' + Boundary);
         MultiPartBody.AppendLine('Content-Disposition: form-data; name="file"; filename="' + FileName + '"');
-        //add file Content-Type eg. image/jpeg, image/png. If not known, use application/octet-stream.
-        MultiPartBody.AppendLine('Content-Type: application/pdf');
+        MultiPartBody.AppendLine('Content-Type: ' + ContentType);
         MultiPartBody.AppendLine();
         MultiPartBodyOutStream.WriteText(MultiPartBody.ToText());
 
@@ -148,7 +149,7 @@ codeunit 51103 "Whatsapp Service"
         exit(true);
     end;
 
-    internal procedure SendMessageIndividualImp(URL: Text; Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ApiKey: SecretText; var ResponseMessage: Text; var ErrorMessage: Text): Boolean
+    internal procedure SendTemplateMessageIndividualImp(URL: Text; Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ApiKey: SecretText; var ResponseMessage: Text; var ErrorMessage: Text): Boolean
     var
         Client: HttpClient;
         Content: HttpContent;
@@ -187,7 +188,6 @@ codeunit 51103 "Whatsapp Service"
         end;
         RequestBody.Add('template', TemplateObject);
         RequestBody.WriteTo(RequestBodyText);
-        Message(RequestBodyText);
         Content.WriteFrom(RequestBodyText);
         Content.GetHeaders(Headers);
         Headers.Remove('Content-Type');
@@ -291,5 +291,42 @@ codeunit 51103 "Whatsapp Service"
         TempBlob.CreateOutStream(TempOutStream);
         CopyStream(TempOutStream, ResponseInStream);
         exit(true);
+    end;
+
+    local procedure GetMimeTypeByExtension(FileExtension: Text): Text
+    var
+        NormalizedExtension: Text;
+    begin
+        NormalizedExtension := DelChr(LowerCase(FileExtension), '=', '. ');
+        case NormalizedExtension of
+            'pdf':
+                exit('application/pdf');
+            'jpg', 'jpeg':
+                exit('image/jpeg');
+            'png':
+                exit('image/png');
+            'gif':
+                exit('image/gif');
+            'webp':
+                exit('image/webp');
+            'mp4':
+                exit('video/mp4');
+            'mp3':
+                exit('audio/mpeg');
+            'ogg':
+                exit('audio/ogg');
+            'txt':
+                exit('text/plain');
+            'doc':
+                exit('application/msword');
+            'docx':
+                exit('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+            'xls':
+                exit('application/vnd.ms-excel');
+            'xlsx':
+                exit('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            else
+                exit('application/octet-stream');
+        end;
     end;
 }

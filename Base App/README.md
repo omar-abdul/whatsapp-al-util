@@ -1,10 +1,18 @@
-# WhatsApp Extension (AL) - Developer Guide
+# WhatsApp Utilities Extension (AL) - Developer Guide
 
-This extension provides reusable AL objects to send WhatsApp template messages, queue and dispatch them, sync templates, and upload/download media via the WhatsApp Graph API.
+This app is a **developer utility layer** for Business Central AL extensions that need WhatsApp integration.
 
-The primary integration surface for other extensions is:
+It is intentionally focused on:
 
-- Codeunit `51100 "Whatsapp Mgmt"` (public procedures)
+- abstracting WhatsApp Graph API complexity
+- exposing reusable queue/send/media helper procedures
+- supporting template-based messaging flows
+
+It is **not** designed to be a full end-user WhatsApp product in the BC UI. The pages included are mainly for setup, monitoring, and operations.
+
+Primary integration surface:
+
+- Codeunit `51100 "Whatsapp Mgmt"` (public procedures used by dependent extensions)
 
 ---
 
@@ -98,18 +106,27 @@ var
     WAMgmt: Codeunit "Whatsapp Mgmt";
 ```
 
-### 4.1 Queue a Message
+### 4.1 Queue a Message (Standard)
 
 Procedure:
 
 ```al
-InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text): Boolean
+InsertMessageQueue(
+    Reciepent: Text;
+    TemplateName: Text;
+    LanguageCode: Code[10];
+    Components: Text;
+    ReferenceNo: Code[30];
+    ReferenceType: Text[50];
+    TableNo: Integer
+): Boolean
 ```
 
 What it does:
 - Inserts a `Pending` row in `Whatsapp Message Queue`
 - Stores `Components` JSON text in BLOB
 - Initializes retry and error fields
+- Stores reference metadata for downstream traceability
 
 Example:
 
@@ -120,11 +137,41 @@ var
     ComponentsJson: Text;
 begin
     ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"John"}]}]';
-    Ok := WAMgmt.InsertMessageQueue('2547XXXXXXXX', 'order_update', 'en', ComponentsJson);
+    Ok := WAMgmt.InsertMessageQueue(
+        '2547XXXXXXXX',
+        'order_update',
+        'en',
+        ComponentsJson,
+        'SO-1001',
+        'Sales Order',
+        Database::"Sales Header");
 end;
 ```
 
-### 4.2 Schedule Single Queue Record (Task Scheduler Mode)
+### 4.2 Queue a Message (With Staged Media)
+
+Procedure:
+
+```al
+InsertMessageQueue(
+    Reciepent: Text;
+    TemplateName: Text;
+    LanguageCode: Code[10];
+    Components: Text;
+    ReferenceNo: Code[30];
+    ReferenceType: Text[50];
+    TableNo: Integer;
+    WithMedia: Boolean;
+    StagedMediaRecId: RecordId
+): Boolean
+```
+
+What it does:
+- Inserts queue row as `Incomplete` when `WithMedia = true`
+- Links staging record to the exact queue entry
+- Schedules `Upload Staged Media Task` to replace placeholder media IDs
+
+### 4.3 Schedule Single Queue Record (Task Scheduler Mode)
 
 Procedure:
 
@@ -148,7 +195,7 @@ begin
 end;
 ```
 
-### 4.3 Send Immediately (Bypass Queue)
+### 4.4 Send Immediately (Bypass Queue)
 
 Procedure:
 
@@ -177,12 +224,12 @@ begin
 end;
 ```
 
-### 4.4 Upload Media
+### 4.5 Upload Media
 
 Procedure:
 
 ```al
-UploadFile(FileInstream: InStream; Ext: Text): Text
+UploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]): Text
 ```
 
 Returns:
@@ -205,11 +252,24 @@ begin
     TempBlob.CreateOutStream(OutS);
     OutS.WriteText('sample file content');
     TempBlob.CreateInStream(InS);
-    MediaId := WAMgmt.UploadFile(InS, 'txt');
+    MediaId := WAMgmt.UploadFile(InS, 'txt', 'SO-1001');
 end;
 ```
 
-### 4.5 Download Media (Retrieve URL + Download Binary)
+### 4.6 Stage Media Blob
+
+Procedure:
+
+```al
+UploadMediaStaging(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId
+```
+
+What it does:
+- Stores file binary in staging table
+- Returns staging `RecordId` for queue-with-media workflows
+- Uses `Placeholder` replacement pattern for template header media references
+
+### 4.7 Download Media (Retrieve URL + Download Binary)
 
 Procedure:
 
@@ -229,9 +289,13 @@ Usually called from page action on `Wa Media`, but can also be called from your 
 ## 5) UI Operations
 
 ### `Whatsapp Message Queue` page
-- Browse queue status, retries, errors
+- Browse queue operational status, retries, diagnostics
 - Action `Schedule Send`:
   - Schedules all pending queue items when mode is `Task Scheduler`
+- Action `Process Queue`:
+  - Intended for operational control in `Job Queue` mode
+- Action `Reset`:
+  - Intended for controlled retry recovery from failed states
 
 ### `Whatsapp Templates` page
 - Action `Sync Templates`:
@@ -244,6 +308,8 @@ Usually called from page action on `Wa Media`, but can also be called from your 
 
 ### `Whatsapp Logs` page
 - Operational logs for send/upload/sync activity
+
+UI pages are support/ops surfaces. The primary consumption model remains code-level integration from other AL extensions.
 
 ---
 
@@ -268,6 +334,8 @@ Enum `Message Status Type`:
 - `Delivered`
 - `Failed`
 - `On Hold`
+- `Incomplete`
+- `Processing`
 
 ---
 
@@ -275,10 +343,20 @@ Enum `Message Status Type`:
 
 - Queue rows track:
   - `Retry Count`
+  - `Attempt Count`
   - `Error Message`
   - `Message Status`
-- `Job Queue` bulk and `Task Scheduler` single-record flows update retries/status.
-- Task scheduler error callback (`Send Taskscheduler Err`) can reschedule until retry limit.
+  - `Last Attempt At`
+  - `Last Error At`
+  - `Processing Started At`
+  - `Processing Worker Id`
+  - `Scheduled At`
+  - `Next Attempt At`
+  - `Scheduled By`
+- `Job Queue` bulk and `Task Scheduler` single-record flows use centralized claim/finalize logic.
+- `Retry Count` represents retry budget consumption.
+- `Attempt Count` represents number of actual processing attempts started.
+- Retry delay uses bounded exponential backoff + jitter.
 
 ---
 
@@ -303,6 +381,8 @@ This keeps your domain extension decoupled from direct HTTP/API concerns.
 - Parameter name uses `Reciepent` (spelling in current public signature). Keep callsites consistent with signature.
 - Internal procedures (`internal procedure`) are module-scoped helpers; external integrations should call public methods on `Whatsapp Mgmt`.
 - Secrets are stored via isolated storage; do not duplicate sensitive storage in custom code unless required.
+- Prefer queue-based flows over direct send in production business logic.
+- Treat this app as an integration utility library, not a full user-facing product.
 
 ---
 
@@ -352,7 +432,14 @@ codeunit 80100 "WA Extension Tests"
         Queue: Record "Whatsapp Message Queue";
         Ok: Boolean;
     begin
-        Ok := WAMgmt.InsertMessageQueue('254700000000', 'test_template', 'en', '[]');
+        Ok := WAMgmt.InsertMessageQueue(
+            '254700000000',
+            'test_template',
+            'en',
+            '[]',
+            'TEST-REF',
+            'Test',
+            Database::"Whatsapp Message Queue");
         if not Ok then
             Error('InsertMessageQueue returned false.');
 
@@ -371,8 +458,10 @@ codeunit 80100 "WA Extension Tests"
 
 - Setup record initializes correctly (`Code = DEFAULT`).
 - `InsertMessageQueue` creates pending row with retry `0`.
+- `WithMedia` queue flow transitions `Incomplete -> Pending` after upload task.
 - `Send` schedules only in `Task Scheduler` mode.
 - `SchedulePendingBulk` schedules expected records.
+- Claim logic prevents duplicate processing for the same queue record.
 - `UploadFile` writes `Wa Media` tracking row (mock/external dependency aware).
 - `Media Cleanup` deletes records older than 30 days.
 
@@ -420,7 +509,21 @@ For deployment in a target environment:
    - Upload and download one media file
    - Check logs and queue statuses
 
-For AppSource path, keep this repo accompanied by:
+## 13) Production Readiness Checklist
+
+Before production go-live, verify:
+
+- job queue bootstrapping works on first install and upgrades
+- Task Scheduler error-path rescheduling creates executable tasks (not only metadata updates)
+- debug `Message(...)` calls are removed from server/API code paths
+- upload MIME/content-type handling matches file extension/media type
+- permission sets are defined and tested for least privilege
+- privacy/EULA/help metadata is completed in `app.json`
+- logging/retention policy for phone numbers and payload diagnostics is defined
+- concurrency recovery runbook exists (for stuck `Processing` records, scheduler failures, retries)
+
+For AppSource/public distribution, keep this repo accompanied by:
 - permission sets
 - a test app with automated coverage
 - deployment notes/versioning in release pipeline
+- license and governance docs (for example MIT `LICENSE`, contribution and support policy)

@@ -40,6 +40,12 @@ table 51105 "Wa Media Staging"
             Caption = 'Extension';
             DataClassification = CustomerContent;
         }
+        field(7; "Queue Entry No."; Integer)
+        {
+            Caption = 'Queue Entry No.';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
 
 
     }
@@ -49,6 +55,9 @@ table 51105 "Wa Media Staging"
         key(PK; "Entry No.")
         {
             Clustered = true;
+        }
+        key(QueueEntry; "Queue Entry No.")
+        {
         }
     }
 }

@@ -29,4 +29,8 @@ enum 51101 "Message Status Type"
     {
         Caption = 'Incomplete';
     }
+    value(6; Processing)
+    {
+        Caption = 'Processing';
+    }
 }
