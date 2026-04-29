@@ -2,7 +2,7 @@
   "id": "3b33e7c4-9b79-4582-81d7-8d4df6cea8db",
   "name": "Test App",
   "publisher": "Default Publisher",
-  "version": "1.0.0.0",
+  "version": "1.0.0.1",
   "brief": "",
   "description": "",
   "privacyStatement": "",
@@ -15,8 +15,15 @@
       "id": "71bbc82b-ec2b-41d3-b96b-036143bbd23b",
       "name": "Whatsapp Extension",
       "publisher": "Sarin Analytics",
-      "version": "1.0.0.1"
+      "version": "1.0.0.2"
     }
+
+    // {
+    //   "id": "dd0be2ea-f733-4d65-bb34-a28f4624fb14",
+    //   "name": "Library Assert",
+    //   "publisher": "Microsoft",
+    //   "version": "19.0.0.0"
+    // }
   ],
   "screenshots": [],
   "platform": "1.0.0.0",

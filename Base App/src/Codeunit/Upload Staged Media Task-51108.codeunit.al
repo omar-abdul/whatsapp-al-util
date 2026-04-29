@@ -21,6 +21,8 @@ codeunit 51108 "Upload Staged Media Task"
         LineText: Text;
         Dispatcher: Codeunit "WA Dispatcher";
         ErrorText: Text;
+        MediaStag2: Record "Wa Media Staging";
+        ReadyToSend: Boolean;
     begin
         if MediaStaging.Status <> MediaStaging.Status::Pending then
             exit;
@@ -35,6 +37,7 @@ codeunit 51108 "Upload Staged Media Task"
         MediaStaging.FileBlob.CreateInStream(InStr);
         MediaId := WAMgmt.UploadFile(InStr, MediaStaging."File Extension", MediaStaging."Reference No.");
         if MediaId <> '' then begin
+            WAMsg.LockTable();
             if not WAMsg.Get(MediaStaging."Queue Entry No.") then begin
                 MediaStaging.Status := MediaStaging.Status::Failed;
                 MediaStaging.Modify(true);
@@ -68,20 +71,45 @@ codeunit 51108 "Upload Staged Media Task"
             Clear(WAMsg.Components);
             WAMsg.Components.CreateOutStream(OutStr, TextEncoding::UTF8);
             OutStr.WriteText(PayloadText);
-            WAMsg."Message Status" := WAMsg."Message Status"::Pending;
-            WAMsg."Error Message" := '';
-            WAMsg."Last Error At" := 0DT;
-            WAMsg."Next Attempt At" := CurrentDateTime();
-            WAMsg."Scheduled At" := 0DT;
-            WAMsg."Scheduled By" := '';
             WAMsg.Modify(true);
-
             MediaStaging.Status := MediaStaging.Status::Completed;
             MediaStaging.Modify(true);
+
+            MediaStag2.Reset();
+            MediaStag2.SetRange("Queue Entry No.", WAMsg."Entry No.");
+            MediaStag2.SetRange(Status, MediaStag2.Status::Failed);
+            if not MediaStag2.IsEmpty() then begin
+                ErrorText := StrSubstNo('One or more media uploads failed for queue entry %1.', WAMsg."Entry No.");
+                WAMsg."Message Status" := WAMsg."Message Status"::Failed;
+                WAMsg."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WAMsg."Error Message"));
+                WAMsg."Last Error At" := CurrentDateTime();
+                WAMsg."Next Attempt At" := 0DT;
+                WAMsg."Scheduled At" := 0DT;
+                WAMsg."Scheduled By" := '';
+                WAMsg.Modify(true);
+                Commit();
+                exit;
+            end;
+
+            ReadyToSend := false;
+            MediaStag2.Reset();
+            MediaStag2.SetRange("Queue Entry No.", WAMsg."Entry No.");
+            MediaStag2.SetRange(Status, MediaStag2.Status::Pending);
+            if MediaStag2.IsEmpty() then begin
+                WAMsg."Message Status" := WAMsg."Message Status"::Pending;
+                WAMsg."Error Message" := '';
+                WAMsg."Last Error At" := 0DT;
+                WAMsg."Next Attempt At" := CurrentDateTime();
+                WAMsg."Scheduled At" := 0DT;
+                WAMsg."Scheduled By" := '';
+                WAMsg.Modify(true);
+                ReadyToSend := true;
+            end;
             Commit();
 
+
             WASetup.Get();
-            if WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler" then
+            if ReadyToSend and (WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler") then
                 Dispatcher.ScheduleTask(WAMsg, 10000, 'MediaUpload-ReadyToSend');
         end
         else begin

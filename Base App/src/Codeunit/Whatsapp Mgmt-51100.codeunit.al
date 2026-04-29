@@ -35,6 +35,7 @@ codeunit 51100 "Whatsapp Mgmt"
         WhatsappMessageQueue."Reference Type" := ReferenceType;
         WhatsappMessageQueue."Table No." := TableNo;
         WhatsappMessageQueue.Insert(true);
+        Logger.log('Message Queue inserted succesfully: ' + Format(WhatsappMessageQueue."Entry No."));
 
 
         exit(true);
@@ -43,10 +44,22 @@ codeunit 51100 "Whatsapp Mgmt"
 
     procedure InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecId: RecordId): Boolean
     var
+        StagedMediaRecIds: List of [RecordId];
+    begin
+        if WithMedia and (StagedMediaRecId.TableNo <> 0) then
+            StagedMediaRecIds.Add(StagedMediaRecId);
+        exit(InsertMessageQueue(Reciepent, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo, WithMedia, StagedMediaRecIds));
+    end;
+
+    procedure InsertMessageQueue(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecIds: List of [RecordId]): Boolean
+    var
         WhatsappMessageQueue: Record "Whatsapp Message Queue";
         OutStr: OutStream;
 
     begin
+        if WithMedia and (StagedMediaRecIds.Count() = 0) then
+            Error('At least one staged media record is required when WithMedia is true.');
+
 
         WhatsappMessageQueue.Init();
         WhatsappMessageQueue."Reciepient Phone Number" := Reciepent;
@@ -79,11 +92,11 @@ codeunit 51100 "Whatsapp Mgmt"
         WhatsappMessageQueue.Insert(true);
 
         if WithMedia then begin
-            LinkStagingToQueue(StagedMediaRecId, WhatsappMessageQueue."Entry No.");
-            TaskScheduler.CreateTask(Codeunit::"Upload Staged Media Task", Codeunit::"Upload Staged Media Task Err", true, CompanyName, CurrentDateTime() + 5000, StagedMediaRecId);
-            Logger.log('Message Queue inserted succesfully: ' + Format(WhatsappMessageQueue."Entry No."));
-            Logger.log('Media task created');
+            LinkStagingToQueue(StagedMediaRecIds, WhatsappMessageQueue."Entry No.");
+            EnqueueStagedMediaTasks(StagedMediaRecIds);
+            Logger.log('Media tasks created');
         end;
+        Logger.log('Message Queue inserted succesfully: ' + Format(WhatsappMessageQueue."Entry No."));
 
         exit(true);
     end;
@@ -561,15 +574,29 @@ codeunit 51100 "Whatsapp Mgmt"
         exit('<placeholder>' + CopyStr(RandomToken, 1, 20) + '<placeholder>');
     end;
 
-    local procedure LinkStagingToQueue(StagedMediaRecId: RecordId; QueueEntryNo: Integer)
+    local procedure LinkStagingToQueue(StagedMediaRecIds: List of [RecordId]; QueueEntryNo: Integer)
     var
         WaMediaStaging: Record "Wa Media Staging";
+        StagedMediaRecId: RecordId;
     begin
-        if not WaMediaStaging.Get(StagedMediaRecId) then
-            exit;
+        foreach StagedMediaRecId in StagedMediaRecIds do begin
+            if StagedMediaRecId.TableNo <> Database::"Wa Media Staging" then
+                Error('Invalid staged media record type for queue entry %1.', QueueEntryNo);
+            Logger.log('Invalid staged media record type for queue entry ' + Format(QueueEntryNo));
+            if not WaMediaStaging.Get(StagedMediaRecId) then
+                Error('Staged media record %1 no longer exists.', Format(StagedMediaRecId));
+            Logger.log('Staged media record ' + Format(StagedMediaRecId) + ' linked to queue entry ' + Format(QueueEntryNo));
+            WaMediaStaging."Queue Entry No." := QueueEntryNo;
+            WaMediaStaging.Modify(true);
+        end;
+    end;
 
-        WaMediaStaging."Queue Entry No." := QueueEntryNo;
-        WaMediaStaging.Modify(true);
+    local procedure EnqueueStagedMediaTasks(StagedMediaRecIds: List of [RecordId])
+    var
+        StagedMediaRecId: RecordId;
+    begin
+        foreach StagedMediaRecId in StagedMediaRecIds do
+            TaskScheduler.CreateTask(Codeunit::"Upload Staged Media Task", Codeunit::"Upload Staged Media Task Err", true, CompanyName, CurrentDateTime() + 5000, StagedMediaRecId);
     end;
 
     local procedure CalculateRetryDelayMs(AttemptCount: Integer): Integer

@@ -1,7 +1,7 @@
 # AL/Business Central specific
 *.app
 .alpackages/
-.vscode/launch.json
+**/.vscode/launch.json
 rad.json
 
 # Build outputs

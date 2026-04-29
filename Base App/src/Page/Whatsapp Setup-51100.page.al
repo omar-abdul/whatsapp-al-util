@@ -8,6 +8,10 @@ page 51100 "Whatsapp Setup"
     SourceTable = "Whatsapp Setup";
     ApplicationArea = All;
     UsageCategory = Administration;
+    Caption = 'Whatsapp Setup';
+    InsertAllowed = false;
+    DeleteAllowed = false;
+    DataCaptionExpression = '';
 
     layout
     {

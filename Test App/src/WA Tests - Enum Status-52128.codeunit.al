@@ -1,9 +1,11 @@
 namespace DefaultPublisher.TestApp;
 
+using SarinAnalytics;
+
 codeunit 52128 "WA Tests - Enum Status"
 {
     Subtype = Test;
-    TestIsolation = Function;
+
 
     [Test]
     procedure MessageStatusValuesPersistOnQueueRecord()
@@ -27,6 +29,7 @@ codeunit 52128 "WA Tests - Enum Status"
 
     local procedure AssertStatusRoundTrip(ExpectedStatus: Enum "Message Status Type")
     var
+        Assert: Codeunit Assert;
         Queue: Record "Whatsapp Message Queue";
         OutStr: OutStream;
     begin
@@ -41,7 +44,6 @@ codeunit 52128 "WA Tests - Enum Status"
         Queue.Insert(true);
 
         Queue.Get(Queue."Entry No.");
-        if Queue."Message Status" <> ExpectedStatus then
-            Error('Expected status %1 but got %2.', Format(ExpectedStatus), Format(Queue."Message Status"));
+        Assert.AreEqual(ExpectedStatus, Queue."Message Status", StrSubstNo('Expected status %1 but got %2.', Format(ExpectedStatus), Format(Queue."Message Status")));
     end;
 }
