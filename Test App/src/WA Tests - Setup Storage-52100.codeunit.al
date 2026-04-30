@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52100 "WA Tests - Setup Storage"
 {
@@ -10,7 +11,7 @@ codeunit 52100 "WA Tests - Setup Storage"
     [Test]
     procedure SetupInsertWithBlankCodeDefaultsToDefault()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappSetup: Record "Whatsapp Setup";
     begin
         Initialize();
@@ -35,7 +36,7 @@ codeunit 52100 "WA Tests - Setup Storage"
     [Test]
     procedure SetupStorageRoundTripForPhoneAndBusinessId()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappSetup: Record "Whatsapp Setup";
         PhoneNumberId: Text[100];
         WhatsappBusinessId: Text[100];
@@ -57,7 +58,7 @@ codeunit 52100 "WA Tests - Setup Storage"
     [Test]
     procedure SetupGettersReturnEmptyValuesWhenStorageSetEmpty()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappSetup: Record "Whatsapp Setup";
         PhoneNumberId: Text[100];
         WhatsappBusinessId: Text[100];

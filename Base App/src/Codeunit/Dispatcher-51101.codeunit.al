@@ -19,6 +19,7 @@ codeunit 51101 "WA Dispatcher"
         WorkerId: Text[100];
         ShouldRetry: Boolean;
         RetryDelayMs: Integer;
+
     begin
         RecordsProcessed := 0;
         WorkerId := 'Dispatcher-JobQueue';

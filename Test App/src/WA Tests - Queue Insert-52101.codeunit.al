@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52101 "WA Tests - Queue Insert"
 {
@@ -10,7 +11,7 @@ codeunit 52101 "WA Tests - Queue Insert"
     [Test]
     procedure InsertMessageQueueCreatesPendingEntryWithBlob()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
         ComponentsText: Text;
@@ -37,7 +38,7 @@ codeunit 52101 "WA Tests - Queue Insert"
     [Test]
     procedure InsertMessageQueueWithMediaFalseUsesPendingAndImmediateAttempt()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -55,7 +56,7 @@ codeunit 52101 "WA Tests - Queue Insert"
     [Test]
     procedure TryGetComponentsTextFailsForMissingQueueEntry()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         ComponentsText: Text;
         ErrorText: Text;

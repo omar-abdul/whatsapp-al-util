@@ -10,6 +10,7 @@
   "help": "",
   "url": "",
   "logo": "",
+
   "dependencies": [
     {
       "id": "71bbc82b-ec2b-41d3-b96b-036143bbd23b",
@@ -17,13 +18,6 @@
       "publisher": "Sarin Analytics",
       "version": "1.0.0.2"
     }
-
-    // {
-    //   "id": "dd0be2ea-f733-4d65-bb34-a28f4624fb14",
-    //   "name": "Library Assert",
-    //   "publisher": "Microsoft",
-    //   "version": "19.0.0.0"
-    // }
   ],
   "screenshots": [],
   "platform": "1.0.0.0",

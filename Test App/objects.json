@@ -3,7 +3,17 @@
   "tableextensions": {},
   "pages": {},
   "pageextensions": {},
-  "codeunits": {},
+  "codeunits": {
+    "52100": "WA Tests - Setup Storage",
+    "52101": "WA Tests - Queue Insert",
+    "52102": "WA Tests - Claim Schedule",
+    "52103": "WA Tests - Release Retry",
+    "52104": "WA Tests - Mark Outcomes",
+    "52105": "WA Tests - Components",
+    "52106": "WA Tests - Reset Retry",
+    "52128": "WA Tests - Enum Status",
+    "52129": "Assert"
+  },
   "reports": {},
   "reportextensions": {},
   "permissionsets": {},

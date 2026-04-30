@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52104 "WA Tests - Mark Outcomes"
 {
@@ -10,7 +11,7 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     [Test]
     procedure MarkSendSuccessAcceptedSetsSentAndStoresId()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -28,7 +29,7 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     [Test]
     procedure MarkSendSuccessHeldForQualitySetsOnHold()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -44,7 +45,7 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     [Test]
     procedure MarkSendSuccessUnknownStatusFallsBackToFailed()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -60,7 +61,7 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     [Test]
     procedure MarkSendFailureSetsFailedAndErrorMessage()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin

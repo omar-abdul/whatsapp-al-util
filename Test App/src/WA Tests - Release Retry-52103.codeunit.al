@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52103 "WA Tests - Release Retry"
 {
@@ -10,7 +11,7 @@ codeunit 52103 "WA Tests - Release Retry"
     [Test]
     procedure ReleaseClaimToPendingRetriesWhenWithinLimit()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -30,7 +31,7 @@ codeunit 52103 "WA Tests - Release Retry"
     [Test]
     procedure ReleaseClaimToPendingFailsWhenRetryLimitExceeded()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -49,7 +50,7 @@ codeunit 52103 "WA Tests - Release Retry"
     [Test]
     procedure ReleaseClaimToPendingReturnsFalseWhenEntryNotProcessing()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin

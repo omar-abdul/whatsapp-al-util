@@ -4,6 +4,7 @@ using SarinAnalytics;
 using System.TestLibraries.Utilities;
 
 
+
 codeunit 52102 "WA Tests - Claim Schedule"
 {
     Subtype = Test;
@@ -12,7 +13,7 @@ codeunit 52102 "WA Tests - Claim Schedule"
     [Test]
     procedure TryClaimForSendClaimsEligiblePendingEntry()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -31,7 +32,7 @@ codeunit 52102 "WA Tests - Claim Schedule"
     [Test]
     procedure TryClaimForSendFailsForFutureNextAttempt()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -44,7 +45,7 @@ codeunit 52102 "WA Tests - Claim Schedule"
     [Test]
     procedure TryScheduleTaskForQueueSetsScheduledFields()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -62,7 +63,7 @@ codeunit 52102 "WA Tests - Claim Schedule"
     [Test]
     procedure TryScheduleTaskForQueueFailsWhenAlreadyScheduledInFuture()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -77,7 +78,7 @@ codeunit 52102 "WA Tests - Claim Schedule"
     [Test]
     procedure GetRetryDelayMsDefaultsToThirtySecondsForMissingEntry()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         DelayMs: Integer;
     begin

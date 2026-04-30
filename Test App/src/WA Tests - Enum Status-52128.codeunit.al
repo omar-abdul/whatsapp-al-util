@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52128 "WA Tests - Enum Status"
 {
@@ -29,7 +30,7 @@ codeunit 52128 "WA Tests - Enum Status"
 
     local procedure AssertStatusRoundTrip(ExpectedStatus: Enum "Message Status Type")
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         Queue: Record "Whatsapp Message Queue";
         OutStr: OutStream;
     begin

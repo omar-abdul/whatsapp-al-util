@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52105 "WA Tests - Components"
 {
@@ -10,7 +11,7 @@ codeunit 52105 "WA Tests - Components"
     [Test]
     procedure TryGetComponentsTextReturnsConcatenatedMultiLinePayload()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
         ComponentsText: Text;
@@ -26,7 +27,7 @@ codeunit 52105 "WA Tests - Components"
     [Test]
     procedure TryGetComponentsTextFailsWhenBlobHasNoValue()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
         ComponentsText: Text;

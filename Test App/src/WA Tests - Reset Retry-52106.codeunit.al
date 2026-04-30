@@ -1,6 +1,7 @@
 namespace DefaultPublisher.TestApp;
 
 using SarinAnalytics;
+using System.TestLibraries.Utilities;
 
 codeunit 52106 "WA Tests - Reset Retry"
 {
@@ -10,7 +11,7 @@ codeunit 52106 "WA Tests - Reset Retry"
     [Test]
     procedure ResetMessageForRetryResetsFailedMessage()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -33,7 +34,7 @@ codeunit 52106 "WA Tests - Reset Retry"
     [Test]
     procedure ResetMessageForRetryResetsOnHoldMessage()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -49,7 +50,7 @@ codeunit 52106 "WA Tests - Reset Retry"
     [Test]
     procedure ResetMessageForRetryErrorsForProcessingMessage()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -65,7 +66,7 @@ codeunit 52106 "WA Tests - Reset Retry"
     [Test]
     procedure ResetMessageForRetryErrorsForPendingMessage()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
@@ -79,7 +80,7 @@ codeunit 52106 "WA Tests - Reset Retry"
     [Test]
     procedure ResetMessageForRetryErrorsForMissingEntry()
     var
-        Assert: Codeunit Assert;
+        Assert: Codeunit "Assert";
         WhatsappMgmt: Codeunit "Whatsapp Mgmt";
         Queue: Record "Whatsapp Message Queue";
     begin
