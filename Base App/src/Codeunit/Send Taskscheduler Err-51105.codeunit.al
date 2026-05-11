@@ -17,6 +17,6 @@ codeunit 51105 "Send Taskscheduler Err"
             exit;
 
         RetryDelayMs := WAMgmt.GetRetryDelayMs(MessageQueue."Entry No.");
-        WAMgmt.HandleUnhandledSendFailure(MessageQueue."Entry No.", GetLastErrorText(), RetryDelayMs, 'TaskScheduler-Err');
+        WAMgmt.HandleUnhandledTaskSchedulerSendFailure(MessageQueue."Entry No.", GetLastErrorText(), RetryDelayMs, 'TaskScheduler-Err');
     end;
 }

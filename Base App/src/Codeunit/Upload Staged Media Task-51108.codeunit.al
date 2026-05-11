@@ -23,6 +23,7 @@ codeunit 51108 "Upload Staged Media Task"
         ErrorText: Text;
         MediaStag2: Record "Wa Media Staging";
         ReadyToSend: Boolean;
+        Logger: Codeunit "Logger";
     begin
         if MediaStaging.Status <> MediaStaging.Status::Pending then
             exit;
@@ -41,6 +42,7 @@ codeunit 51108 "Upload Staged Media Task"
             if not WAMsg.Get(MediaStaging."Queue Entry No.") then begin
                 MediaStaging.Status := MediaStaging.Status::Failed;
                 MediaStaging.Modify(true);
+                Logger.log(StrSubstNo('Media staging %1 failed to get WA message queue entry %2.', MediaStaging."Entry No.", MediaStaging."Queue Entry No."));
                 Commit();
                 exit;
             end;
@@ -54,6 +56,7 @@ codeunit 51108 "Upload Staged Media Task"
                 WAMsg.Modify(true);
                 MediaStaging.Status := MediaStaging.Status::Failed;
                 MediaStaging.Modify(true);
+                Logger.log(StrSubstNo('Queue payload is empty for media staging %1 and WA message queue entry %2.', MediaStaging."Entry No.", MediaStaging."Queue Entry No."));
                 Commit();
                 exit;
             end;
@@ -87,6 +90,7 @@ codeunit 51108 "Upload Staged Media Task"
                 WAMsg."Scheduled At" := 0DT;
                 WAMsg."Scheduled By" := '';
                 WAMsg.Modify(true);
+                Logger.log(StrSubstNo('One or more media uploads failed for queue entry %1.', WAMsg."Entry No."));
                 Commit();
                 exit;
             end;
@@ -103,6 +107,7 @@ codeunit 51108 "Upload Staged Media Task"
                 WAMsg."Scheduled At" := 0DT;
                 WAMsg."Scheduled By" := '';
                 WAMsg.Modify(true);
+                Logger.log(StrSubstNo('No pending media uploads found for queue entry %1. WA Message is ready to send.', WAMsg."Entry No."));
                 ReadyToSend := true;
             end;
             Commit();

@@ -36,6 +36,7 @@ codeunit 51100 "Whatsapp Mgmt"
         WhatsappMessageQueue."Table No." := TableNo;
         WhatsappMessageQueue.Insert(true);
         Logger.log('Message Queue inserted succesfully: ' + Format(WhatsappMessageQueue."Entry No."));
+        Send(WhatsappMessageQueue);
 
 
         exit(true);
@@ -55,10 +56,13 @@ codeunit 51100 "Whatsapp Mgmt"
     var
         WhatsappMessageQueue: Record "Whatsapp Message Queue";
         OutStr: OutStream;
+        ErrorText: Text;
 
     begin
-        if WithMedia and (StagedMediaRecIds.Count() = 0) then
-            Error('At least one staged media record is required when WithMedia is true.');
+        if WithMedia and (StagedMediaRecIds.Count() = 0) then begin
+            Logger.Log('Message queue insert skipped: at least one staged media record is required when WithMedia is true.');
+            exit(false);
+        end;
 
 
         WhatsappMessageQueue.Init();
@@ -92,10 +96,22 @@ codeunit 51100 "Whatsapp Mgmt"
         WhatsappMessageQueue.Insert(true);
 
         if WithMedia then begin
-            LinkStagingToQueue(StagedMediaRecIds, WhatsappMessageQueue."Entry No.");
+            if not TryLinkStagingToQueue(StagedMediaRecIds, WhatsappMessageQueue."Entry No.", ErrorText) then begin
+                WhatsappMessageQueue."Message Status" := WhatsappMessageQueue."Message Status"::Failed;
+                WhatsappMessageQueue."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WhatsappMessageQueue."Error Message"));
+                WhatsappMessageQueue."Last Error At" := CurrentDateTime();
+                WhatsappMessageQueue."Next Attempt At" := 0DT;
+                WhatsappMessageQueue."Scheduled At" := 0DT;
+                WhatsappMessageQueue."Scheduled By" := '';
+                WhatsappMessageQueue.Modify(true);
+                Logger.Log('Message queue insert failed while linking media for queue entry ' + Format(WhatsappMessageQueue."Entry No.") + ': ' + ErrorText);
+                exit(false);
+            end;
+
             EnqueueStagedMediaTasks(StagedMediaRecIds);
             Logger.log('Media tasks created');
-        end;
+        end else
+            Send(WhatsappMessageQueue);
         Logger.log('Message Queue inserted succesfully: ' + Format(WhatsappMessageQueue."Entry No."));
 
         exit(true);
@@ -304,7 +320,7 @@ codeunit 51100 "Whatsapp Mgmt"
         MessageQueue.Modify(true);
     end;
 
-    procedure HandleUnhandledSendFailure(EntryNo: Integer; ErrorMessage: Text; RetryDelayMs: Integer; WorkerId: Text[100]): Boolean
+    procedure HandleUnhandledTaskSchedulerSendFailure(EntryNo: Integer; ErrorMessage: Text; RetryDelayMs: Integer; WorkerId: Text[100]): Boolean
     var
         MessageQueue: Record "Whatsapp Message Queue";
         NotBefore: DateTime;
@@ -507,7 +523,7 @@ codeunit 51100 "Whatsapp Mgmt"
             exit(MediaId);
         end else begin
             Logger.Log('File Uploaded Failed: ' + ErrorMessage);
-            Error(ErrorMessage);
+            exit('');//TODO: Check flow, throwing error might cause issues
         end;
     end;
 
@@ -551,11 +567,43 @@ codeunit 51100 "Whatsapp Mgmt"
 
     procedure UploadMediaStaging(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId;
     var
+        StagedMediaRecId: RecordId;
+        ErrorText: Text;
+    begin
+        if TryUploadMediaStaging(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId, ErrorText) then
+            exit(StagedMediaRecId);
+
+        Error(ErrorText);
+    end;
+
+    procedure TryUploadMediaStaging(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId; var ErrorText: Text): Boolean
+    var
         WaMediaStaging: Record "Wa Media Staging";
         OutStream: OutStream;
     begin
+        Clear(StagedMediaRecId);
+        ErrorText := '';
+
         if Placeholder = '' then
             Placeholder := GenerateRandomPlaceholder();
+
+        if ReferenceNo = '' then begin
+            ErrorText := 'Reference No. is required when staging WhatsApp media.';
+            Logger.Log(ErrorText);
+            exit(false);
+        end;
+
+        if FileExt = '' then begin
+            ErrorText := 'File Extension is required when staging WhatsApp media.';
+            Logger.Log(ErrorText);
+            exit(false);
+        end;
+
+        if FileInstream.EOS() then begin
+            ErrorText := 'File stream is empty when staging WhatsApp media.';
+            Logger.Log(ErrorText);
+            exit(false);
+        end;
 
         WaMediaStaging.Init();
         WaMediaStaging.Placeholder := Placeholder;
@@ -565,8 +613,10 @@ codeunit 51100 "Whatsapp Mgmt"
         WaMediaStaging."Reference No." := ReferenceNo;
         WaMediaStaging."File Extension" := FileExt;
         WaMediaStaging.Insert(true);
+
+        StagedMediaRecId := WaMediaStaging.RecordId;
         Logger.Log('Media Staging Inserted Successfully: ' + Format(WaMediaStaging."Entry No."));
-        exit(WaMediaStaging.RecordId);
+        exit(true);
     end;
 
     procedure GenerateRandomPlaceholder(): Text
@@ -577,21 +627,48 @@ codeunit 51100 "Whatsapp Mgmt"
         exit('<placeholder>' + CopyStr(RandomToken, 1, 20) + '<placeholder>');
     end;
 
-    local procedure LinkStagingToQueue(StagedMediaRecIds: List of [RecordId]; QueueEntryNo: Integer)
+
+    local procedure TryLinkStagingToQueue(StagedMediaRecIds: List of [RecordId]; QueueEntryNo: Integer; var ErrorText: Text): Boolean
     var
         WaMediaStaging: Record "Wa Media Staging";
         StagedMediaRecId: RecordId;
     begin
+        ErrorText := '';
+
         foreach StagedMediaRecId in StagedMediaRecIds do begin
-            if StagedMediaRecId.TableNo <> Database::"Wa Media Staging" then
-                Error('Invalid staged media record type for queue entry %1.', QueueEntryNo);
-            Logger.log('Staged media record linked to queue entry ' + Format(QueueEntryNo));
-            if not WaMediaStaging.Get(StagedMediaRecId) then
-                Error('Staged media record %1 no longer exists.', Format(StagedMediaRecId));
-            Logger.log('Staged media record ' + Format(StagedMediaRecId) + ' linked to queue entry ' + Format(QueueEntryNo));
+            if StagedMediaRecId.TableNo <> Database::"Wa Media Staging" then begin
+                ErrorText := StrSubstNo('Invalid staged media record type for queue entry %1. RecordId: %2.', QueueEntryNo, Format(StagedMediaRecId));
+                Logger.Log(ErrorText);
+                exit(false);
+            end;
+
+            if not WaMediaStaging.Get(StagedMediaRecId) then begin
+                ErrorText := StrSubstNo('Staged media record %1 no longer exists for queue entry %2.', Format(StagedMediaRecId), QueueEntryNo);
+                Logger.Log(ErrorText);
+                exit(false);
+            end;
+
+            if WaMediaStaging.Status <> WaMediaStaging.Status::Pending then begin
+                ErrorText := StrSubstNo('Staged media record %1 is not Pending. Current status: %2.', WaMediaStaging."Entry No.", Format(WaMediaStaging.Status));
+                Logger.Log(ErrorText);
+                exit(false);
+            end;
+
+            if (WaMediaStaging."Queue Entry No." <> 0) and (WaMediaStaging."Queue Entry No." <> QueueEntryNo) then begin
+                ErrorText := StrSubstNo('Staged media record %1 is already linked to queue entry %2 and cannot be linked to queue entry %3.', WaMediaStaging."Entry No.", WaMediaStaging."Queue Entry No.", QueueEntryNo);
+                Logger.Log(ErrorText);
+                exit(false);
+            end;
+        end;
+
+        foreach StagedMediaRecId in StagedMediaRecIds do begin
+            WaMediaStaging.Get(StagedMediaRecId);
             WaMediaStaging."Queue Entry No." := QueueEntryNo;
             WaMediaStaging.Modify(true);
+            Logger.Log('Staged media record ' + Format(WaMediaStaging."Entry No.") + ' linked to queue entry ' + Format(QueueEntryNo));
         end;
+
+        exit(true);
     end;
 
     local procedure EnqueueStagedMediaTasks(StagedMediaRecIds: List of [RecordId])
