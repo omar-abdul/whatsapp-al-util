@@ -111,15 +111,6 @@ codeunit 51108 "Upload Staged Media Task"
             WASetup.Get();
             if ReadyToSend and (WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler") then
                 Dispatcher.ScheduleTask(WAMsg, 10000, 'MediaUpload-ReadyToSend');
-        end
-        else begin
-            MediaStaging.Status := MediaStaging.Status::Failed;
-            MediaStaging.Modify(true);
-            Commit();
         end;
-
-
-
-
     end;
 }

@@ -11,6 +11,7 @@ table 51104 "Wa Media"
         {
             Caption = 'Entry No.';
             DataClassification = SystemMetadata;
+            AutoIncrement = true;
         }
         field(2; "Media Id"; Text[100])
         {

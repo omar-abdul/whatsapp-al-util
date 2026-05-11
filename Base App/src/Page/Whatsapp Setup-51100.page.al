@@ -1,6 +1,7 @@
 namespace SarinAnalytics;
 
 using System.Threading;
+using SarinAnalytics;
 
 page 51100 "Whatsapp Setup"
 {
@@ -117,47 +118,11 @@ page 51100 "Whatsapp Setup"
 
     local procedure HandleJobQueueSetup()
     var
-        JobQueueEntry: Record "Job Queue Entry";
-
+        InstallationEvent: Codeunit "Installation Event";
     begin
-
-
-        JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);
-        JobQueueEntry.SetRange("Object ID to Run", Codeunit::"WA Dispatcher");
-
-        if JobQueueEntry.FindFirst() then begin
-            if Rec."Dispatch Method" = rec."Dispatch Method"::"Job Queue" then
-                JobQueueEntry.SetStatus(JobQueueEntry.Status::"Ready")
-            else
-                JobQueueEntry.SetStatus(JobQueueEntry.Status::"On Hold");
-        end else begin
-            JobQueueEntry.Init();
-            JobQueueEntry.ID := CreateGuid();
-            JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
-            JobQueueEntry."Object ID to Run" := Codeunit::"WA Dispatcher";
-
-            // Set recurrence BEFORE calling Insert(true)
-            JobQueueEntry."Run on Mondays" := true;
-            JobQueueEntry."Run on Tuesdays" := true;
-            JobQueueEntry."Run on Wednesdays" := true;
-            JobQueueEntry."Run on Thursdays" := true;
-            JobQueueEntry."Run on Fridays" := true;
-            JobQueueEntry."Run on Saturdays" := true;
-            JobQueueEntry."Run on Sundays" := true;
-            JobQueueEntry."No. of Minutes between Runs" := 2;
-            JobQueueEntry.Insert(true);
-            // FIX: Set a Starting Time so BC can calculate the next interval reliably
-            JobQueueEntry.Validate("Recurring Job", true);
-            JobQueueEntry.Validate("Starting Time", 000000T);
-            JobQueueEntry.Validate("Maximum No. of Attempts to Run", 3);
-            JobQueueEntry.Validate("Earliest Start Date/Time", CurrentDateTime);
-
-
-            JobQueueEntry.Modify(true);
-
-            // Start the Job Queue automatically
-            Codeunit.Run(Codeunit::"Job Queue - Enqueue", JobQueueEntry);
-        end;
+        // Single source of truth for WA Dispatcher JQE setup.
+        // All creation/status logic lives in Installation Event.
+        InstallationEvent.HandleJobQueueSetup();
     end;
 
     [NonDebuggable]

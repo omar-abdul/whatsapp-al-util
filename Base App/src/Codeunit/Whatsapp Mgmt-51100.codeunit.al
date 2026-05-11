@@ -156,8 +156,10 @@ codeunit 51100 "Whatsapp Mgmt"
         else
             if StatusTxt = 'held_for_quality_assessment' then
                 MessageQueue."Message Status" := MessageQueue."Message Status"::"On Hold"
-            else
+            else begin
+                Logger.Log('MarkSendSuccess: unexpected message_status "' + StatusTxt + '" for entry ' + Format(EntryNo) + '. Marking as Failed.');
                 MessageQueue."Message Status" := MessageQueue."Message Status"::Failed;
+            end;
 
         MessageQueue."Whatsapp Message ID" := CopyStr(WAId, 1, MaxStrLen(MessageQueue."Whatsapp Message ID"));
         MessageQueue."Error Message" := '';
@@ -321,17 +323,8 @@ codeunit 51100 "Whatsapp Mgmt"
             exit(true);
         end;
 
-        if MessageQueue.Get(EntryNo) and (MessageQueue."Message Status" = MessageQueue."Message Status"::Processing) then begin
+        if MessageQueue.Get(EntryNo) and (MessageQueue."Message Status" = MessageQueue."Message Status"::Processing) then
             MarkSendFailure(EntryNo, ErrorMessage);
-            exit(false);
-        end;
-
-        if MessageQueue.Get(EntryNo) then begin
-            MessageQueue."Error Message" := CopyStr(ErrorMessage, 1, MaxStrLen(MessageQueue."Error Message"));
-            MessageQueue."Last Error At" := CurrentDateTime();
-            MessageQueue.Modify(true);
-            Commit();
-        end;
         exit(false);
     end;
 
@@ -422,12 +415,12 @@ codeunit 51100 "Whatsapp Mgmt"
     internal procedure SyncTemplates(): boolean
     var
         WhatsappTemplates: Record "Whatsapp Templates";
+        TempTemplates: Record "Whatsapp Templates" temporary;
         WABusinessId: Text[100];
         URL: Text;
         Templates: JsonArray;
         ErrorMessage: Text;
         ApiKey: SecretText;
-
         JsonTok: JsonToken;
         JsnObject: JsonObject;
         TempToken: JsonToken;
@@ -443,26 +436,36 @@ codeunit 51100 "Whatsapp Mgmt"
         Logger.Log('Starting to Sync Templates...');
 
         if WhatsappService.GetTemplates(URL, Templates, ApiKey, ErrorMessage) then begin
-            WhatsappTemplates.DeleteAll();
-
-
+            // Parse every token into a temp record first.
+            // Only wipe the live table once we know the full response is clean.
+            TempTemplates.Reset();
+            TempTemplates.DeleteAll();
             foreach JsonTok in Templates do begin
                 JsnObject := JsonTok.AsObject();
-                WhatsappTemplates.Init();
+                TempTemplates.Init();
                 JsnObject.Get('id', TempToken);
-                WhatsappTemplates."Template ID" := TempToken.AsValue().AsText();
+                TempTemplates."Template ID" := TempToken.AsValue().AsText();
                 JsnObject.Get('name', TempToken);
-                WhatsappTemplates."Template Name" := TempToken.AsValue().AsText();
+                TempTemplates."Template Name" := TempToken.AsValue().AsText();
                 JsnObject.Get('language', TempToken);
-                WhatsappTemplates."Language Code" := TempToken.AsValue().AsText();
+                TempTemplates."Language Code" := TempToken.AsValue().AsText();
                 JsnObject.Get('category', TempToken);
-                WhatsappTemplates.Category := TempToken.AsValue().AsText();
+                TempTemplates.Category := TempToken.AsValue().AsText();
                 JsnObject.Get('status', TempToken);
-                WhatsappTemplates.Status := TempToken.AsValue().AsText();
+                TempTemplates.Status := TempToken.AsValue().AsText();
                 JsnObject.Get('parameter_format', TempToken);
-                WhatsappTemplates."Parameter Format" := TempToken.AsValue().AsText();
-                WhatsappTemplates.Insert();
+                TempTemplates."Parameter Format" := TempToken.AsValue().AsText();
+                TempTemplates.Insert();
             end;
+            // All tokens parsed cleanly — now swap into the live table.
+            WhatsappTemplates.DeleteAll();
+            TempTemplates.Reset();
+            if TempTemplates.FindSet() then
+                repeat
+                    WhatsappTemplates.Init();
+                    WhatsappTemplates.TransferFields(TempTemplates);
+                    WhatsappTemplates.Insert();
+                until TempTemplates.Next() = 0;
             Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
             exit(true);
         end else begin
@@ -582,7 +585,7 @@ codeunit 51100 "Whatsapp Mgmt"
         foreach StagedMediaRecId in StagedMediaRecIds do begin
             if StagedMediaRecId.TableNo <> Database::"Wa Media Staging" then
                 Error('Invalid staged media record type for queue entry %1.', QueueEntryNo);
-            Logger.log('Invalid staged media record type for queue entry ' + Format(QueueEntryNo));
+            Logger.log('Staged media record linked to queue entry ' + Format(QueueEntryNo));
             if not WaMediaStaging.Get(StagedMediaRecId) then
                 Error('Staged media record %1 no longer exists.', Format(StagedMediaRecId));
             Logger.log('Staged media record ' + Format(StagedMediaRecId) + ' linked to queue entry ' + Format(QueueEntryNo));

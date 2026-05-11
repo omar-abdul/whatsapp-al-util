@@ -4,8 +4,8 @@ codeunit 51102 "Logger"
 
 
 {
-    Access = Internal;
-    internal procedure Log(Message: Text)
+
+    procedure Log(Message: Text)
     var
         WhatsappLog: Record "Whatsapp Log";
     begin
