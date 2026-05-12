@@ -58,8 +58,8 @@ page 51100 "Whatsapp Setup"
                 }
                 field("API Key"; ApiKey)
                 {
-                    Caption = 'API Key';
-                    ToolTip = 'Specifies the API key for the Whatsapp API.';
+                    Caption = 'Set/Replace API Key';
+                    ToolTip = 'Enter a new WhatsApp API key. The existing stored key is not displayed. Use Clear API Key to remove it.';
                     ExtendedDatatype = Masked;
                     Editable = PageEdit;
 
@@ -70,14 +70,6 @@ page 51100 "Whatsapp Setup"
                     end;
 
                 }
-                field("API Version"; Rec."API Version")
-                {
-                    Caption = 'API Version';
-                }
-                field("Retry Attempts"; Rec."Retry Attempts")
-                {
-                    Caption = 'Retry Attempts';
-                }
                 field("API Key Exists"; ApiKeyExists)
                 {
                     Caption = 'API Key Exists';
@@ -86,6 +78,36 @@ page 51100 "Whatsapp Setup"
                     ToolTip = 'Automatically set based on the API key stored in the isolated storage.';
 
                 }
+                field("API Version"; Rec."API Version")
+                {
+                    Caption = 'API Version';
+                }
+                field("Retry Attempts"; Rec."Retry Attempts")
+                {
+                    Caption = 'Retry Attempts';
+                }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearApiKey)
+            {
+                ApplicationArea = All;
+                Caption = 'Clear API Key';
+                ToolTip = 'Removes the stored WhatsApp API key from isolated storage.';
+                Image = ClearLog;
+
+                trigger OnAction()
+                begin
+                    Rec.ClearApiKey();
+                    ApiKey := '';
+                    ApiKeyExists := false;
+                    Message('WhatsApp API key has been cleared.');
+                end;
             }
         }
     }
@@ -99,8 +121,7 @@ page 51100 "Whatsapp Setup"
 
         Rec.GetPhoneNumberID(PhoneNumberID);
         Rec.GetWhatsappBusinessID(WhatsappBusinessID);
-        Rec.GetApiKey(ApiSecretText);
-        ApiKeyExists := not ApiSecretText.IsEmpty();
+        ApiKeyExists := Rec.ApiKeyExists();
     end;
 
     trigger OnAfterGetCurrRecord()
@@ -113,7 +134,6 @@ page 51100 "Whatsapp Setup"
         ApiKey: Text;
         PhoneNumberID: Text[100];
         WhatsappBusinessID: Text[100];
-        ApiSecretText: SecretText;
         ApiKeyExists: Boolean;
 
     local procedure HandleJobQueueSetup()
@@ -132,6 +152,7 @@ page 51100 "Whatsapp Setup"
     begin
         ApiKeySecretText := ApiKey;
         Rec.SetApiKey(ApiKeySecretText);
+        ApiKeyExists := Rec.ApiKeyExists();
     end;
 
 

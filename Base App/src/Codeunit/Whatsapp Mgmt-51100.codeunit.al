@@ -430,6 +430,21 @@ codeunit 51100 "Whatsapp Mgmt"
 
     internal procedure SyncTemplates(): boolean
     var
+        ErrorText: Text;
+    begin
+        ClearLastError();
+
+        if TrySyncTemplatesInternal() then
+            exit(true);
+
+        ErrorText := GetLastErrorText();
+        Logger.Log('Templates Sync Failed: ' + ErrorText);
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TrySyncTemplatesInternal()
+    var
         WhatsappTemplates: Record "Whatsapp Templates";
         TempTemplates: Record "Whatsapp Templates" temporary;
         WABusinessId: Text[100];
@@ -440,9 +455,6 @@ codeunit 51100 "Whatsapp Mgmt"
         JsonTok: JsonToken;
         JsnObject: JsonObject;
         TempToken: JsonToken;
-
-
-
     begin
         WhatsappSetup.get();
         WhatsappSetup.GetWhatsappBusinessID(WABusinessId);
@@ -451,80 +463,97 @@ codeunit 51100 "Whatsapp Mgmt"
         WhatsappSetup.GetApiKey(ApiKey);
         Logger.Log('Starting to Sync Templates...');
 
-        if WhatsappService.GetTemplates(URL, Templates, ApiKey, ErrorMessage) then begin
-            // Parse every token into a temp record first.
-            // Only wipe the live table once we know the full response is clean.
-            TempTemplates.Reset();
-            TempTemplates.DeleteAll();
-            foreach JsonTok in Templates do begin
-                JsnObject := JsonTok.AsObject();
-                TempTemplates.Init();
-                JsnObject.Get('id', TempToken);
-                TempTemplates."Template ID" := TempToken.AsValue().AsText();
-                JsnObject.Get('name', TempToken);
-                TempTemplates."Template Name" := TempToken.AsValue().AsText();
-                JsnObject.Get('language', TempToken);
-                TempTemplates."Language Code" := TempToken.AsValue().AsText();
-                JsnObject.Get('category', TempToken);
-                TempTemplates.Category := TempToken.AsValue().AsText();
-                JsnObject.Get('status', TempToken);
-                TempTemplates.Status := TempToken.AsValue().AsText();
-                JsnObject.Get('parameter_format', TempToken);
-                TempTemplates."Parameter Format" := TempToken.AsValue().AsText();
-                TempTemplates.Insert();
-            end;
-            // All tokens parsed cleanly — now swap into the live table.
-            WhatsappTemplates.DeleteAll();
-            TempTemplates.Reset();
-            if TempTemplates.FindSet() then
-                repeat
-                    WhatsappTemplates.Init();
-                    WhatsappTemplates.TransferFields(TempTemplates);
-                    WhatsappTemplates.Insert();
-                until TempTemplates.Next() = 0;
-            Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
-            exit(true);
-        end else begin
-            Logger.Log('Templates Sync Failed: ' + ErrorMessage);
-            exit(false);
+        if not WhatsappService.GetTemplates(URL, Templates, ApiKey, ErrorMessage) then
+            Error(ErrorMessage);
+
+        // Parse every token into a temp record first.
+        // Only wipe the live table once we know the full response is clean.
+        TempTemplates.Reset();
+        TempTemplates.DeleteAll();
+        foreach JsonTok in Templates do begin
+            JsnObject := JsonTok.AsObject();
+            TempTemplates.Init();
+            JsnObject.Get('id', TempToken);
+            TempTemplates."Template ID" := TempToken.AsValue().AsText();
+            JsnObject.Get('name', TempToken);
+            TempTemplates."Template Name" := TempToken.AsValue().AsText();
+            JsnObject.Get('language', TempToken);
+            TempTemplates."Language Code" := TempToken.AsValue().AsText();
+            JsnObject.Get('category', TempToken);
+            TempTemplates.Category := TempToken.AsValue().AsText();
+            JsnObject.Get('status', TempToken);
+            TempTemplates.Status := TempToken.AsValue().AsText();
+            JsnObject.Get('parameter_format', TempToken);
+            TempTemplates."Parameter Format" := TempToken.AsValue().AsText();
+            TempTemplates.Insert();
         end;
 
-
+        // All tokens parsed cleanly — now swap into the live table.
+        WhatsappTemplates.DeleteAll();
+        TempTemplates.Reset();
+        if TempTemplates.FindSet() then
+            repeat
+                WhatsappTemplates.Init();
+                WhatsappTemplates.TransferFields(TempTemplates);
+                WhatsappTemplates.Insert();
+            until TempTemplates.Next() = 0;
+        Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
     end;
 
     procedure UploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]): Text
     var
+        MediaId: Text;
+        ErrorText: Text;
+    begin
+        if TryUploadFile(FileInstream, Ext, ReferenceNo, MediaId, ErrorText) then
+            exit(MediaId);
 
+        exit('');
+    end;
+
+    procedure TryUploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; var MediaId: Text; var ErrorText: Text): Boolean
+    begin
+        Clear(MediaId);
+        Clear(ErrorText);
+        ClearLastError();
+
+        if TryUploadFileInternal(FileInstream, Ext, ReferenceNo, MediaId) then
+            exit(true);
+
+        ErrorText := GetLastErrorText();
+        if ErrorText = '' then
+            ErrorText := 'Unknown media upload failure.';
+
+        Logger.Log('File Uploaded Failed: ' + ErrorText);
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryUploadFileInternal(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; var MediaId: Text)
+    var
         ErrorMessage: Text;
         URL: Text;
         PhoneNumberID: Text[100];
-
-        MediaId: Text;
         ApiKey: SecretText;
         WAMedia: Record "Wa Media";
     begin
+        MediaId := '';
 
         WhatsappSetup.Get();
         WhatsappSetup.GetPhoneNumberID(PhoneNumberID);
         URL := WhatsappSetup."API URL" + '/' + WhatsappSetup."API Version" + '/' + PhoneNumberID + '/media';
         WhatsappSetup.GetApiKey(ApiKey);
 
-        if WhatsappService.UploadFileImp(FileInstream, ApiKey, URL, Ext, MediaId, ErrorMessage) then begin
-            Logger.Log('File Uploaded Successfully: ' + MediaId);
-            WAMedia.Init();
-            WAMedia."Media Id" := MediaId;
-            WAMedia."Media Type" := Ext;
-            WAMedia."Date Uploaded" := CurrentDateTime();
-            WAMedia."Reference No." := ReferenceNo;
+        if not WhatsappService.UploadFileImp(FileInstream, ApiKey, URL, Ext, MediaId, ErrorMessage) then
+            Error(ErrorMessage);
 
-            WAMedia.Insert(true);
-
-
-            exit(MediaId);
-        end else begin
-            Logger.Log('File Uploaded Failed: ' + ErrorMessage);
-            exit('');//TODO: Check flow, throwing error might cause issues
-        end;
+        Logger.Log('File Uploaded Successfully: ' + MediaId);
+        WAMedia.Init();
+        WAMedia."Media Id" := MediaId;
+        WAMedia."Media Type" := Ext;
+        WAMedia."Date Uploaded" := CurrentDateTime();
+        WAMedia."Reference No." := ReferenceNo;
+        WAMedia.Insert(true);
     end;
 
     procedure DownloadMedia(MediaId: Text; MediaType: Text)

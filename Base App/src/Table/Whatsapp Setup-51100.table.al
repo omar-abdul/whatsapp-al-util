@@ -71,12 +71,26 @@ table 51100 "Whatsapp Setup"
 
     end;
 
+    internal procedure ClearApiKey()
+    begin
+        if IsolatedStorage.Contains(ApiKey_Lbl, DataScope_Module::Module) then
+            IsolatedStorage.Delete(ApiKey_Lbl, DataScope_Module::Module);
+    end;
+
     internal procedure GetApiKey(var ApiKey: SecretText)
     begin
         if IsolatedStorage.Contains(ApiKey_Lbl, DataScope_Module::Module) then begin
             IsolatedStorage.Get(ApiKey_Lbl, DataScope_Module::Module, ApiKey);
         end else
             ApiKey := SecretText.SecretStrSubstNo('');
+    end;
+
+    internal procedure ApiKeyExists(): Boolean
+    var
+        ApiKey: SecretText;
+    begin
+        GetApiKey(ApiKey);
+        exit(not ApiKey.IsEmpty());
     end;
 
     internal procedure SetPhoneNumberID(PhoneNumberID: Text[100])

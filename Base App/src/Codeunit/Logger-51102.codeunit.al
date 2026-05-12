@@ -2,7 +2,6 @@ namespace SarinAnalytics;
 
 codeunit 51102 "Logger"
 
-
 {
 
     procedure Log(Message: Text)

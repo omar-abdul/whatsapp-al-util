@@ -56,8 +56,10 @@ page 51101 "Whatsapp Templates"
                 var
                     WhatsappMgt: Codeunit "Whatsapp Mgmt";
                 begin
-
-                    WhatsappMgt.SyncTemplates();
+                    if WhatsappMgt.SyncTemplates() then
+                        Message('Templates synced successfully.')
+                    else
+                        Message('Templates sync failed. Check WhatsApp Logs for details.');
                 end;
             }
         }
