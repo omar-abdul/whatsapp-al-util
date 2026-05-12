@@ -377,9 +377,6 @@ codeunit 51100 "Whatsapp Mgmt"
 
 
 
-
-
-
     procedure SendMessageTypeIndividual(Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; var StatusResponse: Text; var WAId: Text): Boolean
     var
         ResponseMessage: Text;
@@ -500,16 +497,6 @@ codeunit 51100 "Whatsapp Mgmt"
         Logger.Log('Templates Synced Successfully: ' + Format(Templates.Count()));
     end;
 
-    procedure UploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]): Text
-    var
-        MediaId: Text;
-        ErrorText: Text;
-    begin
-        if TryUploadFile(FileInstream, Ext, ReferenceNo, MediaId, ErrorText) then
-            exit(MediaId);
-
-        exit('');
-    end;
 
     procedure TryUploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; var MediaId: Text; var ErrorText: Text): Boolean
     begin

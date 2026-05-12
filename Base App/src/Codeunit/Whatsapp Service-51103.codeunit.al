@@ -22,7 +22,6 @@ codeunit 51103 "Whatsapp Service"
         FileName: Text;
         ContentType: Text;
         JsonObj: JsonObject;
-        JsonErrObj: JsonObject;
         JsonTok: JsonToken;
         CrLf: Text[2];
     begin
@@ -164,7 +163,6 @@ codeunit 51103 "Whatsapp Service"
         LanguageObject: JsonObject;
         TemplateObject: JsonObject;
         ComponentsArray: JsonArray;
-        ComponentsObject: JsonObject;
 
         RequestBodyText: Text;
     begin
