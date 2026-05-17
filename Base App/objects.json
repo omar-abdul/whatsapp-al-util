@@ -13,7 +13,8 @@
     "51101": "Whatsapp Templates",
     "51102": "Whatsapp Message Queue",
     "51103": "Whatsapp Logs",
-    "51104": "Wa Media"
+    "51104": "Wa Media",
+    "51105": "Wa Staging Media List"
   },
   "pageextensions": {},
   "codeunits": {

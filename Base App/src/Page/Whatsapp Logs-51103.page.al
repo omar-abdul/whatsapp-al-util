@@ -6,6 +6,7 @@ page 51103 "Whatsapp Logs"
     SourceTable = "Whatsapp Log";
     ApplicationArea = All;
     UsageCategory = Lists;
+    SourceTableView = sorting("Entry No.") order(descending);
 
     layout
     {

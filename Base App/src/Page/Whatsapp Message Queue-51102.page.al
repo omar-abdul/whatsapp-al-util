@@ -10,6 +10,7 @@ page 51102 "Whatsapp Message Queue"
     InsertAllowed = false;
     ModifyAllowed = false;
     DeleteAllowed = false;
+    SourceTableView = sorting("Entry No.") order(descending);
     layout
     {
         area(Content)
