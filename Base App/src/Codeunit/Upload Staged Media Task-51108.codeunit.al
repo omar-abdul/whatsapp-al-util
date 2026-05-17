@@ -52,6 +52,11 @@ codeunit 51108 "Upload Staged Media Task"
             Commit();
             exit;
         end;
+        if MediaId <> '' then begin
+            MediaStaging."Uploaded Media ID" := MediaId;
+            MediaStaging.Modify(true);
+            Commit();
+        end;
 
         WAMsg.CalcFields(Components);
         if not WAMsg.Components.HasValue() then begin
