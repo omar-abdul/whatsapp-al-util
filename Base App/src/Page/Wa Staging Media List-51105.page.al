@@ -48,6 +48,11 @@ page 51105 "Wa Staging Media List"
                     ApplicationArea = All;
                     ToolTip = 'Specifies the placeholder that will be replaced with the uploaded WhatsApp media ID.';
                 }
+                field("Uploaded Media ID"; Rec."Uploaded Media ID")
+                {
+                    ApplicationArea = All;
+                    ToolTip = 'Specifies the uploaded WhatsApp media ID.';
+                }
                 field(HasFileBlob; HasFileBlob)
                 {
                     ApplicationArea = All;

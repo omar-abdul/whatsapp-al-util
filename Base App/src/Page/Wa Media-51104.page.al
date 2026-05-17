@@ -11,6 +11,7 @@ page 51104 "Wa Media"
     InsertAllowed = false;
     ModifyAllowed = false;
     DeleteAllowed = false;
+    SourceTableView = sorting("Entry No.") order(descending);
 
     layout
     {
@@ -19,7 +20,9 @@ page 51104 "Wa Media"
             repeater(list)
             {
                 Caption = 'General';
+                field("Entry No."; Rec."Entry No.") { }
                 field("Media Id"; Rec."Media Id") { }
+                field("Reference No."; Rec."Reference No.") { }
                 field("Media Type"; Rec."Media Type") { }
                 field("Date Uploaded"; Rec."Date Uploaded") { }
                 field("Days Remaining"; DaysRemaining) { }

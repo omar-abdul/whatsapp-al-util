@@ -46,6 +46,12 @@ table 51105 "Wa Media Staging"
             DataClassification = CustomerContent;
             Editable = false;
         }
+        field(8; "Uploaded Media ID"; Text[250])
+        {
+            Caption = 'Uploaded Media ID';
+            DataClassification = CustomerContent;
+            Editable = false;
+        }
 
 
     }

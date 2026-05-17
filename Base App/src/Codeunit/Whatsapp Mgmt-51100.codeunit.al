@@ -640,7 +640,7 @@ codeunit 51100 "Whatsapp Mgmt"
         RandomToken: Text;
     begin
         RandomToken := DelChr(Format(CreateGuid()), '=', '{}-');
-        exit('<placeholder>' + CopyStr(RandomToken, 1, 20) + '<placeholder>');
+        exit('<staged-media-placeholder>' + CopyStr(RandomToken, 1, 20) + '<staged-media-placeholder>');
     end;
 
 

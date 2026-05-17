@@ -25,6 +25,7 @@ codeunit 51108 "Upload Staged Media Task"
         ReadyToSend: Boolean;
         Logger: Codeunit "Logger";
         UploadErrorText: Text;
+        OriginalPayloadText: Text;
     begin
         if MediaStaging.Status <> MediaStaging.Status::Pending then
             exit;
@@ -75,7 +76,83 @@ codeunit 51108 "Upload Staged Media Task"
             PayloadText += LineText;
         end;
 
+        if (MediaStaging.Placeholder = '') then begin
+            ErrorText := 'Placeholder is not set.';
+            WAMsg."Message Status" := WAMsg."Message Status"::Failed;
+            WAMsg."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WAMsg."Error Message"));
+            WAMsg."Last Error At" := CurrentDateTime();
+            WAMsg.Modify(true);
+            MediaStaging.Status := MediaStaging.Status::Failed;
+            MediaStaging.Modify(true);
+            Commit();
+            exit;
+        end;
+        if StrPos(PayloadText, MediaStaging.Placeholder) = 0 then begin
+            ErrorText := 'Placeholder is not found in the payload.';
+            WAMsg."Message Status" := WAMsg."Message Status"::Failed;
+            WAMsg."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WAMsg."Error Message"));
+            WAMsg."Last Error At" := CurrentDateTime();
+            WAMsg."Next Attempt At" := 0DT;
+            WAMsg."Scheduled At" := 0DT;
+            WAMsg."Scheduled By" := '';
+            WAMsg.Modify(true);
+            MediaStaging.Status := MediaStaging.Status::Failed;
+            MediaStaging.Modify(true);
+            Logger.log(StrSubstNo('Placeholder is not found in the payload for media staging %1 and WA message queue entry %2.', MediaStaging."Entry No.", WAMsg."Entry No."));
+            Commit();
+            exit;
+        end;
+
+        OriginalPayloadText := PayloadText;
         PayloadText := PayloadText.Replace(MediaStaging.Placeholder, MediaId);
+
+        if PayloadText = OriginalPayloadText then begin
+            ErrorText := 'Payload was not changed during placeholder replacement.';
+            WAMsg."Message Status" := WAMsg."Message Status"::Failed;
+            WAMsg."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WAMsg."Error Message"));
+            WAMsg."Last Error At" := CurrentDateTime();
+            WAMsg."Next Attempt At" := 0DT;
+            WAMsg."Scheduled At" := 0DT;
+            WAMsg."Scheduled By" := '';
+            WAMsg.Modify(true);
+            MediaStaging.Status := MediaStaging.Status::Failed;
+            MediaStaging.Modify(true);
+            Logger.log(StrSubstNo('Payload was not changed during placeholder replacement for media staging %1 and WA message queue entry %2.', MediaStaging."Entry No.", WAMsg."Entry No."));
+            Commit();
+            exit;
+        end;
+
+        if StrPos(PayloadText, MediaStaging.Placeholder) > 0 then begin
+            ErrorText := 'Placeholder is still present in the payload after replacement.';
+            WAMsg."Message Status" := WAMsg."Message Status"::Failed;
+            WAMsg."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WAMsg."Error Message"));
+            WAMsg."Last Error At" := CurrentDateTime();
+            WAMsg."Next Attempt At" := 0DT;
+            WAMsg."Scheduled At" := 0DT;
+            WAMsg."Scheduled By" := '';
+            WAMsg.Modify(true);
+            MediaStaging.Status := MediaStaging.Status::Failed;
+            MediaStaging.Modify(true);
+            Logger.log(StrSubstNo('Placeholder is still present in payload after replacement for media staging %1 and WA message queue entry %2.', MediaStaging."Entry No.", WAMsg."Entry No."));
+            Commit();
+            exit;
+        end;
+
+        if (StrPos(PayloadText, MediaId) = 0) then begin
+            ErrorText := 'Media ID is not found in the payload.';
+            WAMsg."Message Status" := WAMsg."Message Status"::Failed;
+            WAMsg."Error Message" := CopyStr(ErrorText, 1, MaxStrLen(WAMsg."Error Message"));
+            WAMsg."Last Error At" := CurrentDateTime();
+            WAMsg."Next Attempt At" := 0DT;
+            WAMsg."Scheduled At" := 0DT;
+            WAMsg."Scheduled By" := '';
+            WAMsg.Modify(true);
+            MediaStaging.Status := MediaStaging.Status::Failed;
+            MediaStaging.Modify(true);
+            Logger.log(StrSubstNo('Media ID is not found in the payload for media staging %1 and WA message queue entry %2.', MediaStaging."Entry No.", WAMsg."Entry No."));
+            Commit();
+            exit;
+        end;
         Clear(WAMsg.Components);
         WAMsg.Components.CreateOutStream(OutStr, TextEncoding::UTF8);
         OutStr.WriteText(PayloadText);
