@@ -31,7 +31,9 @@
   },
   "reports": {},
   "reportextensions": {},
-  "permissionsets": {},
+  "permissionsets": {
+    "51100": "Wa Admin"
+  },
   "enums": {
     "51100": "Whatsapp Source Type",
     "51101": "Message Status Type"

@@ -4,6 +4,7 @@ page 51102 "Whatsapp Message Queue"
 {
     PageType = List;
     SourceTable = "Whatsapp Message Queue";
+    AccessByPermission = tabledata "Whatsapp Message Queue" = R;
     ApplicationArea = All;
     UsageCategory = Lists;
     Editable = false;

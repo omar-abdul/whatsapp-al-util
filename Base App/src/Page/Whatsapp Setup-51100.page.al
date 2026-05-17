@@ -7,6 +7,7 @@ page 51100 "Whatsapp Setup"
 {
     PageType = Card;
     SourceTable = "Whatsapp Setup";
+    AccessByPermission = tabledata "Whatsapp Setup" = R;
     ApplicationArea = All;
     UsageCategory = Administration;
     Caption = 'Whatsapp Setup';

@@ -4,6 +4,7 @@ page 51103 "Whatsapp Logs"
 {
     PageType = List;
     SourceTable = "Whatsapp Log";
+    AccessByPermission = tabledata "Whatsapp Log" = R;
     ApplicationArea = All;
     UsageCategory = Lists;
     SourceTableView = sorting("Entry No.") order(descending);

@@ -4,6 +4,7 @@ page 51105 "Wa Staging Media List"
 {
     PageType = List;
     SourceTable = "Wa Media Staging";
+    AccessByPermission = tabledata "Wa Media Staging" = R;
     ApplicationArea = All;
     UsageCategory = Administration;
     Caption = 'Wa Staging Media List';

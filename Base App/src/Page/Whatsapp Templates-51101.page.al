@@ -4,6 +4,7 @@ page 51101 "Whatsapp Templates"
 {
     PageType = List;
     SourceTable = "Whatsapp Templates";
+    AccessByPermission = tabledata "Whatsapp Templates" = R;
     ApplicationArea = All;
     UsageCategory = Lists;
     Editable = false;

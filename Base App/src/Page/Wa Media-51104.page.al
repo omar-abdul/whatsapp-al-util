@@ -5,6 +5,7 @@ page 51104 "Wa Media"
     PageType = List;
     Caption = 'Wa Media List';
     SourceTable = "Wa Media";
+    AccessByPermission = tabledata "Wa Media" = R;
     ApplicationArea = All;
     UsageCategory = Administration;
     InsertAllowed = false;
