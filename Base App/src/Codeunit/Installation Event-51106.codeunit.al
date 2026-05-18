@@ -84,9 +84,8 @@ codeunit 51106 "Installation Event"
             JobQueueEntry."Run on Sundays" := true;
             JobQueueEntry."No. of Minutes between Runs" := 2;
             JobQueueEntry.Insert(true);
-            // FIX: Set a Starting Time so BC can calculate the next interval reliably
             JobQueueEntry.Validate("Recurring Job", true);
-            JobQueueEntry.Validate("Starting Time", 000000T);
+            // JobQueueEntry.Validate("Starting Time", 000000T);
             JobQueueEntry.Validate("Maximum No. of Attempts to Run", 3);
             JobQueueEntry.Validate("Earliest Start Date/Time", CurrentDateTime);
 

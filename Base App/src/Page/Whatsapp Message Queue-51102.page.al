@@ -3,6 +3,7 @@ namespace SarinAnalytics;
 page 51102 "Whatsapp Message Queue"
 {
     PageType = List;
+    AdditionalSearchTerms = 'WA Message Queue, WA Msg';
     SourceTable = "Whatsapp Message Queue";
     AccessByPermission = tabledata "Whatsapp Message Queue" = R;
     ApplicationArea = All;
@@ -18,6 +19,7 @@ page 51102 "Whatsapp Message Queue"
         {
             repeater(General)
             {
+                field("Entry No."; Rec."Entry No.") { }
                 field("Template Name"; Rec."Template Name") { }
                 field("Reciepient Phone Number"; Rec."Reciepient Phone Number") { }
                 field("Language Code"; Rec."Language Code") { }

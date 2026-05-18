@@ -267,6 +267,7 @@ codeunit 51100 "Whatsapp Mgmt"
             ComponentsInStream.ReadText(LineText);
             ComponentsText += LineText;
         end;
+        ComponentsInStream.ResetPosition();
         exit(true);
     end;
 
