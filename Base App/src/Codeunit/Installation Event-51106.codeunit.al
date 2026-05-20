@@ -73,6 +73,7 @@ codeunit 51106 "Installation Event"
             JobQueueEntry.ID := CreateGuid();
             JobQueueEntry."Object Type to Run" := JobQueueEntry."Object Type to Run"::Codeunit;
             JobQueueEntry."Object ID to Run" := Codeunit::"WA Dispatcher";
+            JobQueueEntry.Description := 'WhatsApp Dispatcher ';
 
             // Set recurrence BEFORE calling Insert(true)
             JobQueueEntry."Run on Mondays" := true;
