@@ -2,7 +2,7 @@ namespace SarinAnalytics;
 
 using System.Utilities;
 
-codeunit 51103 "Whatsapp Service"
+codeunit 51103 "WhatsApp Service"
 {
     internal procedure UploadFileImp(ContentToBeUploaded: InStream; ApiKey: SecretText; Url: Text; Ext: Text; var MediaId: Text; var ErrorMessage: Text): Boolean
     var
@@ -74,7 +74,10 @@ codeunit 51103 "Whatsapp Service"
             exit(false);
         end;
         Response.Content().ReadAs(ResponseMessage);
-        JsonObj.ReadFrom(ResponseMessage);
+        if not JsonObj.ReadFrom(ResponseMessage) then begin
+            ErrorMessage := 'Invalid media upload response JSON.';
+            exit(false);
+        end;
         if not JsonObj.Get('id', JsonTok) then begin
             if JsonObj.Get('error', JsonTok) then begin
                 ErrorMessage := 'Full Error Object: ' + Format(JsonTok) + CrLf;
@@ -139,9 +142,16 @@ codeunit 51103 "Whatsapp Service"
 
         end;
         Response.Content().ReadAs(ResponseMessage);
-        JsonObj.ReadFrom(ResponseMessage);
+        if not JsonObj.ReadFrom(ResponseMessage) then begin
+            ErrorMessage := 'Invalid template sync response JSON.';
+            exit(false);
+        end;
         if not JsonObj.Get('data', JsonTok) then begin
             ErrorMessage := 'No data found in the response';
+            exit(false);
+        end;
+        if not JsonTok.IsArray() then begin
+            ErrorMessage := 'Template sync response data field was not an array.';
             exit(false);
         end;
         Templates := JsonTok.AsArray();

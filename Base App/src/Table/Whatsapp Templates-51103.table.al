@@ -1,9 +1,9 @@
 namespace SarinAnalytics;
 
-table 51103 "Whatsapp Templates"
+table 51103 "WhatsApp Templates"
 {
     DataClassification = CustomerContent;
-    Caption = 'Whatsapp Templates';
+    Caption = 'WhatsApp Templates';
 
     fields
     {

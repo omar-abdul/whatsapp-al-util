@@ -1,10 +1,10 @@
 namespace SarinAnalytics;
 
-page 51103 "Whatsapp Logs"
+page 51103 "WhatsApp Logs"
 {
     PageType = List;
-    SourceTable = "Whatsapp Log";
-    AccessByPermission = tabledata "Whatsapp Log" = R;
+    SourceTable = "WhatsApp Log";
+    AccessByPermission = tabledata "WhatsApp Log" = R;
     ApplicationArea = All;
     UsageCategory = Lists;
     SourceTableView = sorting("Entry No.") order(descending);
@@ -19,6 +19,11 @@ page 51103 "Whatsapp Logs"
                 field("Entry No."; Rec."Entry No.") { }
                 field("Log Message"; Rec."Log Message") { }
                 field("Log Date"; Rec."Log Date") { }
+                field(Severity; Rec.Severity) { }
+                field(Source; Rec.Source) { }
+                field("Queue Entry No."; Rec."Queue Entry No.") { }
+                field("Staging Entry No."; Rec."Staging Entry No.") { }
+                field("Reference No."; Rec."Reference No.") { }
 
             }
         }

@@ -1,9 +1,9 @@
 namespace SarinAnalytics;
 
-table 51100 "Whatsapp Setup"
+table 51100 "WhatsApp Setup"
 {
     DataClassification = CustomerContent;
-    Caption = 'Whatsapp Setup';
+    Caption = 'WhatsApp Setup';
 
     fields
     {
@@ -107,23 +107,23 @@ table 51100 "Whatsapp Setup"
     end;
 
 
-    internal procedure SetWhatsappBusinessID(WhatsappBusinessID: Text[100])
+    internal procedure SetWhatsAppBusinessID(WhatsAppBusinessID: Text[100])
     begin
-        IsolatedStorage.Set(WhatsappBusinessID_Lbl, WhatsappBusinessID, DataScope_Module::Module);
+        IsolatedStorage.Set(WhatsAppBusinessID_Lbl, WhatsAppBusinessID, DataScope_Module::Module);
     end;
 
-    internal procedure GetWhatsappBusinessID(var WhatsappBusinessID: Text[100])
+    internal procedure GetWhatsAppBusinessID(var WhatsAppBusinessID: Text[100])
     begin
-        if IsolatedStorage.Contains(WhatsappBusinessID_Lbl, DataScope_Module::Module) then begin
-            IsolatedStorage.Get(WhatsappBusinessID_Lbl, DataScope_Module::Module, WhatsappBusinessID);
+        if IsolatedStorage.Contains(WhatsAppBusinessID_Lbl, DataScope_Module::Module) then begin
+            IsolatedStorage.Get(WhatsAppBusinessID_Lbl, DataScope_Module::Module, WhatsAppBusinessID);
         end else
-            WhatsappBusinessID := '';
+            WhatsAppBusinessID := '';
     end;
 
     var
         ApiKey_Lbl: Label 'ApiKey', Locked = true;
         PhoneNumberID_Lbl: Label 'PhoneNumberID', Locked = true;
-        WhatsappBusinessID_Lbl: Label 'WhatsappBusinessID', Locked = true;
+        WhatsAppBusinessID_Lbl: Label 'WhatsAppBusinessID', Locked = true;
         DataScope_Module: DataScope;
 
 }

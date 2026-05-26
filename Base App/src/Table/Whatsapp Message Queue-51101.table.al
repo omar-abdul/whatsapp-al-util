@@ -1,9 +1,9 @@
 namespace SarinAnalytics;
 
-table 51101 "Whatsapp Message Queue"
+table 51101 "WhatsApp Message Queue"
 {
     DataClassification = CustomerContent;
-    Caption = 'Whatsapp Message Queue';
+    Caption = 'WhatsApp Message Queue';
 
     fields
     {
@@ -19,9 +19,9 @@ table 51101 "Whatsapp Message Queue"
             Caption = 'Template Name';
 
         }
-        field(3; "Reciepient Phone Number"; Text[250])
+        field(3; "Recipient Phone Number"; Text[250])
         {
-            Caption = 'Reciepient Phone Number';
+            Caption = 'Recipient Phone Number';
             DataClassification = EndUserIdentifiableInformation;
         }
         field(4; "Language Code"; Code[10])
@@ -58,9 +58,9 @@ table 51101 "Whatsapp Message Queue"
             InitValue = 0;
             Editable = false;
         }
-        field(11; "Whatsapp Message ID"; Text[100])
+        field(11; "WhatsApp Message ID"; Text[100])
         {
-            Caption = 'Whatsapp Message ID';
+            Caption = 'WhatsApp Message ID';
             DataClassification = SystemMetadata;
             Editable = false;
         }

@@ -3,38 +3,42 @@ namespace SarinAnalytics;
 permissionset 51100 "Wa Admin"
 {
     Assignable = true;
-    Caption = 'Whatsapp Admin';
+    Caption = 'WhatsApp Admin';
 
     Permissions =
-        tabledata "Whatsapp Setup" = RIMD,
-        tabledata "Whatsapp Message Queue" = RIMD,
-        tabledata "Whatsapp Log" = RIMD,
-        tabledata "Whatsapp Templates" = RIMD,
+        tabledata "WhatsApp Setup" = RIMD,
+        tabledata "WhatsApp Message Queue" = RIMD,
+        tabledata "WhatsApp Log" = RIMD,
+        tabledata "WhatsApp Templates" = RIMD,
         tabledata "Wa Media" = RIMD,
         tabledata "Wa Media Staging" = RIMD,
 
-        table "Whatsapp Setup" = X,
-        table "Whatsapp Message Queue" = X,
-        table "Whatsapp Log" = X,
-        table "Whatsapp Templates" = X,
+        table "WhatsApp Setup" = X,
+        table "WhatsApp Message Queue" = X,
+        table "WhatsApp Log" = X,
+        table "WhatsApp Templates" = X,
         table "Wa Media" = X,
         table "Wa Media Staging" = X,
 
-        page "Whatsapp Setup" = X,
-        page "Whatsapp Templates" = X,
-        page "Whatsapp Message Queue" = X,
-        page "Whatsapp Logs" = X,
+        page "WhatsApp Setup" = X,
+        page "WhatsApp Templates" = X,
+        page "WhatsApp Message Queue" = X,
+        page "WhatsApp Logs" = X,
         page "Wa Media" = X,
         page "Wa Staging Media List" = X,
 
-        codeunit "Whatsapp Mgmt" = X,
+        codeunit "WhatsApp Mgmt" = X,
         codeunit "WA Dispatcher" = X,
         codeunit "Logger" = X,
-        codeunit "Whatsapp Service" = X,
+        codeunit "WhatsApp Service" = X,
         codeunit "Send Taskscheduler" = X,
         codeunit "Send Taskscheduler Err" = X,
         codeunit "Installation Event" = X,
         codeunit "Media Cleanup" = X,
         codeunit "Upload Staged Media Task" = X,
-        codeunit "Upload Staged Media Task Err" = X;
+        codeunit "Upload Staged Media Task Err" = X,
+        codeunit "WA Setup Validator" = X,
+        codeunit "WA Queue State Mgt" = X,
+        codeunit "WA Queue Processor" = X,
+        codeunit "WA Media Mgt" = X;
 }

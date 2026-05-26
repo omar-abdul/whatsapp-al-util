@@ -1,33 +1,37 @@
 {
   "tables": {
-    "51100": "Whatsapp Setup",
-    "51101": "Whatsapp Message Queue",
-    "51102": "Whatsapp Log",
-    "51103": "Whatsapp Templates",
+    "51100": "WhatsApp Setup",
+    "51101": "WhatsApp Message Queue",
+    "51102": "WhatsApp Log",
+    "51103": "WhatsApp Templates",
     "51104": "Wa Media",
     "51105": "Wa Media Staging"
   },
   "tableextensions": {},
   "pages": {
-    "51100": "Whatsapp Setup",
-    "51101": "Whatsapp Templates",
-    "51102": "Whatsapp Message Queue",
-    "51103": "Whatsapp Logs",
+    "51100": "WhatsApp Setup",
+    "51101": "WhatsApp Templates",
+    "51102": "WhatsApp Message Queue",
+    "51103": "WhatsApp Logs",
     "51104": "Wa Media",
     "51105": "Wa Staging Media List"
   },
   "pageextensions": {},
   "codeunits": {
-    "51100": "Whatsapp Mgmt",
-    "51101": "Dispatcher",
+    "51100": "WhatsApp Mgmt",
+    "51101": "WA Dispatcher",
     "51102": "Logger",
-    "51103": "Whatsapp Service",
+    "51103": "WhatsApp Service",
     "51104": "Send Taskscheduler",
     "51105": "Send Taskscheduler Err",
     "51106": "Installation Event",
     "51107": "Media Cleanup",
     "51108": "Upload Staged Media Task",
-    "51109": "Upload Staged Media Task Err"
+    "51109": "Upload Staged Media Task Err",
+    "51110": "WA Setup Validator",
+    "51111": "WA Queue State Mgt",
+    "51112": "WA Queue Processor",
+    "51113": "WA Media Mgt"
   },
   "reports": {},
   "reportextensions": {},
@@ -35,7 +39,7 @@
     "51100": "Wa Admin"
   },
   "enums": {
-    "51100": "Whatsapp Source Type",
+    "51100": "WhatsApp Source Type",
     "51101": "Message Status Type"
   },
   "enumextensions": {},

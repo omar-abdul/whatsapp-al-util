@@ -1,10 +1,10 @@
 namespace SarinAnalytics;
 
-page 51101 "Whatsapp Templates"
+page 51101 "WhatsApp Templates"
 {
     PageType = List;
-    SourceTable = "Whatsapp Templates";
-    AccessByPermission = tabledata "Whatsapp Templates" = R;
+    SourceTable = "WhatsApp Templates";
+    AccessByPermission = tabledata "WhatsApp Templates" = R;
     ApplicationArea = All;
     UsageCategory = Lists;
     Editable = false;
@@ -44,20 +44,20 @@ page 51101 "Whatsapp Templates"
                             FRA = 'Synchroniser les modèles',
                             ITA = 'Sincronizza i modelli',
                             ESP = 'Sincronizar plantillas';
-                AboutTextML = ENU = 'Sync the templates from the Whatsapp API',
-                            DAN = 'Synk templater fra Whatsapp API',
-                            NLD = 'Synchroon templaten vanaf Whatsapp API',
-                            DEU = 'Vorlagen aus Whatsapp API synchronisieren',
-                            FRA = 'Synchroniser les modèles depuis Whatsapp API',
-                            ITA = 'Sincronizza i modelli da Whatsapp API',
-                            ESP = 'Sincronizar plantillas desde Whatsapp API';
+                AboutTextML = ENU = 'Sync the templates from the WhatsApp API',
+                            DAN = 'Synk templater fra WhatsApp API',
+                            NLD = 'Synchroon templaten vanaf WhatsApp API',
+                            DEU = 'Vorlagen aus WhatsApp API synchronisieren',
+                            FRA = 'Synchroniser les modèles depuis WhatsApp API',
+                            ITA = 'Sincronizza i modelli da WhatsApp API',
+                            ESP = 'Sincronizar plantillas desde WhatsApp API';
                 Image = Refresh;
 
                 trigger OnAction()
                 var
-                    WhatsappMgt: Codeunit "Whatsapp Mgmt";
+                    WhatsAppMgt: Codeunit "WhatsApp Mgmt";
                 begin
-                    if WhatsappMgt.SyncTemplates() then
+                    if WhatsAppMgt.SyncTemplates() then
                         Message('Templates synced successfully.')
                     else
                         Message('Templates sync failed. Check WhatsApp Logs for details.');

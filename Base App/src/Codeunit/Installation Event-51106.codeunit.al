@@ -9,8 +9,20 @@ codeunit 51106 "Installation Event"
     trigger OnInstallAppPerCompany()
     begin
         // Keep install bootstrap idempotent and run on first install and upgrades.
+        EnsureSetupRecord();
         EnsureMediaCleanupJobQueue();
         HandleJobQueueSetup();
+    end;
+
+    local procedure EnsureSetupRecord()
+    var
+        WhatsAppSetup: Record "WhatsApp Setup";
+    begin
+        if WhatsAppSetup.Get() then
+            exit;
+
+        WhatsAppSetup.Init();
+        WhatsAppSetup.Insert(true);
     end;
 
     local procedure EnsureMediaCleanupJobQueue()
@@ -55,7 +67,7 @@ codeunit 51106 "Installation Event"
     internal procedure HandleJobQueueSetup()
     var
         JobQueueEntry: Record "Job Queue Entry";
-        WAsetup: Record "Whatsapp Setup";
+        WAsetup: Record "WhatsApp Setup";
     begin
         if not WAsetup.Get() then
             exit;

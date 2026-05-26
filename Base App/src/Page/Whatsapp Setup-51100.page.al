@@ -3,14 +3,14 @@ namespace SarinAnalytics;
 using System.Threading;
 using SarinAnalytics;
 
-page 51100 "Whatsapp Setup"
+page 51100 "WhatsApp Setup"
 {
     PageType = Card;
-    SourceTable = "Whatsapp Setup";
-    AccessByPermission = tabledata "Whatsapp Setup" = R;
+    SourceTable = "WhatsApp Setup";
+    AccessByPermission = tabledata "WhatsApp Setup" = R;
     ApplicationArea = All;
     UsageCategory = Administration;
-    Caption = 'Whatsapp Setup';
+    Caption = 'WhatsApp Setup';
     InsertAllowed = false;
     DeleteAllowed = false;
     DataCaptionExpression = '';
@@ -22,7 +22,7 @@ page 51100 "Whatsapp Setup"
             group(Setup)
             {
                 Caption = 'Setup';
-                AboutText = 'Setup the Whatsapp API and the Phone Number ID and Whatsapp Business ID';
+                AboutText = 'Set up the WhatsApp API, Phone Number ID, and WhatsApp Business ID';
 
                 field("Phone Number ID"; PhoneNumberID)
                 {
@@ -33,13 +33,13 @@ page 51100 "Whatsapp Setup"
                         Rec.SetPhoneNumberID(PhoneNumberID);
                     end;
                 }
-                field("Whatsapp Business ID"; WhatsappBusinessID)
+                field("WhatsApp Business ID"; WhatsAppBusinessID)
                 {
-                    Caption = 'Whatsapp Business ID';
+                    Caption = 'WhatsApp Business ID';
                     Editable = PageEdit;
                     trigger OnValidate()
                     begin
-                        Rec.SetWhatsappBusinessID(WhatsappBusinessID);
+                        Rec.SetWhatsAppBusinessID(WhatsAppBusinessID);
                     end;
                 }
                 field("API URL"; Rec."API URL")
@@ -121,7 +121,7 @@ page 51100 "Whatsapp Setup"
             Rec.Insert(true);
 
         Rec.GetPhoneNumberID(PhoneNumberID);
-        Rec.GetWhatsappBusinessID(WhatsappBusinessID);
+        Rec.GetWhatsAppBusinessID(WhatsAppBusinessID);
         ApiKeyExists := Rec.ApiKeyExists();
     end;
 
@@ -134,7 +134,7 @@ page 51100 "Whatsapp Setup"
         PageEdit: Boolean;
         ApiKey: Text;
         PhoneNumberID: Text[100];
-        WhatsappBusinessID: Text[100];
+        WhatsAppBusinessID: Text[100];
         ApiKeyExists: Boolean;
 
     local procedure HandleJobQueueSetup()

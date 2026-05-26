@@ -43,9 +43,9 @@ page 51104 "Wa Media"
 
                 trigger OnAction()
                 var
-                    WhatsappMgmt: Codeunit "Whatsapp Mgmt";
+                    WhatsAppMgmt: Codeunit "WhatsApp Mgmt";
                 begin
-                    WhatsappMgmt.DownloadMedia(Rec."Media Id", Rec."Media Type");
+                    WhatsAppMgmt.DownloadMedia(Rec."Media Id", Rec."Media Type");
                 end;
             }
         }

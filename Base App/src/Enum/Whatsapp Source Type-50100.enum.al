@@ -1,9 +1,9 @@
 namespace SarinAnalytics;
 
-enum 51100 "Whatsapp Source Type"
+enum 51100 "WhatsApp Source Type"
 {
     Extensible = true;
-    Caption = 'Whatsapp Source Type';
+    Caption = 'WhatsApp Source Type';
 
     value(0; Customer)
     {

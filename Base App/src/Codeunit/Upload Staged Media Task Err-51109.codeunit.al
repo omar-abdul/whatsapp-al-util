@@ -10,11 +10,11 @@ codeunit 51109 "Upload Staged Media Task Err"
 
     local procedure HandleFailure(var MediaStaging: Record "Wa Media Staging")
     var
-        WAMsg: Record "Whatsapp Message Queue";
+        WAMsg: Record "WhatsApp Message Queue";
         ErrorText: Text;
     begin
         ErrorText := CopyStr(GetLastErrorText(), 1, 1024);
-        Logger.Log('Upload Staged Media Task Failed: ' + Format(MediaStaging."Entry No.") + ErrorText);
+        Logger.LogWithContext('Upload staged media task failed: ' + ErrorText, 'Error', 'Upload Staged Media Task Err.HandleFailure', 0, MediaStaging."Entry No.", MediaStaging."Reference No.");
         MediaStaging.Status := MediaStaging.Status::Failed;
         MediaStaging.Modify(true);
 

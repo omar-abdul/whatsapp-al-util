@@ -1,11 +1,11 @@
 namespace SarinAnalytics;
 
-page 51102 "Whatsapp Message Queue"
+page 51102 "WhatsApp Message Queue"
 {
     PageType = List;
     AdditionalSearchTerms = 'WA Message Queue, WA Msg';
-    SourceTable = "Whatsapp Message Queue";
-    AccessByPermission = tabledata "Whatsapp Message Queue" = R;
+    SourceTable = "WhatsApp Message Queue";
+    AccessByPermission = tabledata "WhatsApp Message Queue" = R;
     ApplicationArea = All;
     UsageCategory = Lists;
     Editable = false;
@@ -21,7 +21,7 @@ page 51102 "Whatsapp Message Queue"
             {
                 field("Entry No."; Rec."Entry No.") { }
                 field("Template Name"; Rec."Template Name") { }
-                field("Reciepient Phone Number"; Rec."Reciepient Phone Number") { }
+                field("Recipient Phone Number"; Rec."Recipient Phone Number") { }
                 field("Language Code"; Rec."Language Code") { }
                 field("Components"; Rec."Components") { }
                 field("Date Created"; Rec."Date Created") { }
@@ -95,7 +95,7 @@ page 51102 "Whatsapp Message Queue"
                 trigger OnAction()
                 var
                     Dispatcher: Codeunit "WA Dispatcher";
-                    WASetup: Record "Whatsapp Setup";
+                    WASetup: Record "WhatsApp Setup";
                 begin
                     WASetup.Get();
                     if WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler" then
@@ -111,9 +111,9 @@ page 51102 "Whatsapp Message Queue"
 
                 trigger OnAction()
                 var
-                    WAMgmt: Codeunit "Whatsapp Mgmt";
+                    QueueState: Codeunit "WA Queue State Mgt";
                 begin
-                    WAMgmt.ResetMessageForRetry(Rec);
+                    QueueState.ResetMessageForRetry(Rec);
                 end;
             }
         }

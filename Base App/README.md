@@ -15,7 +15,7 @@ Business-specific rules (which document, which template, who receives, report ID
 ## 1) What this app provides
 
 ### Core capabilities
-- Queue template messages into `Whatsapp Message Queue`
+- Queue template messages into `WhatsApp Message Queue`
 - Send through Meta Graph API (template messages)
 - Retry with backoff and error tracking
 - Two dispatch modes:
@@ -24,40 +24,44 @@ Business-specific rules (which document, which template, who receives, report ID
 - Stage media in `Wa Media Staging` and replace placeholder in queue payload after upload
 - Sync WhatsApp templates from API
 - Download uploaded media by media id
-- Log operational events in `Whatsapp Log`
+- Log operational events in `WhatsApp Log`
 
 ### Main integration surface
-- `codeunit 51100 "Whatsapp Mgmt"`
+- `codeunit 51100 "WhatsApp Mgmt"`
 
 ---
 
 ## 2) Object map
 
 ## Codeunits
-- `51100 Whatsapp Mgmt` – public APIs used by other extensions
+- `51100 WhatsApp Mgmt` – public APIs used by other extensions
 - `51101 WA Dispatcher` – batch dispatcher / scheduling helpers
-- `51102 Logger` – writes `Whatsapp Log`
-- `51103 Whatsapp Service` – HTTP/API layer
+- `51102 Logger` – writes `WhatsApp Log`
+- `51103 WhatsApp Service` – HTTP/API layer
 - `51104 Send Taskscheduler` – single-record send worker
 - `51105 Send Taskscheduler Err` – scheduler error callback
 - `51106 Installation Event` – install bootstrap + recurring jobs
 - `51107 Media Cleanup` – retention cleanup
 - `51108 Upload Staged Media Task` – upload staged media + payload replacement
 - `51109 Upload Staged Media Task Err` – staged upload error callback
+- `51110 WA Setup Validator` – setup preflight checks before API calls
+- `51111 WA Queue State Mgt` – queue state transitions and retry/backoff policy
+- `51112 WA Queue Processor` – shared single-message processing used by dispatchers
+- `51113 WA Media Mgt` – staged media payload replacement and readiness checks
 
 ## Tables
-- `51100 Whatsapp Setup`
-- `51101 Whatsapp Message Queue`
-- `51102 Whatsapp Log`
-- `51103 Whatsapp Templates`
+- `51100 WhatsApp Setup`
+- `51101 WhatsApp Message Queue`
+- `51102 WhatsApp Log`
+- `51103 WhatsApp Templates`
 - `51104 Wa Media`
 - `51105 Wa Media Staging`
 
 ## Pages
-- `51100 Whatsapp Setup`
-- `51101 Whatsapp Templates`
-- `51102 Whatsapp Message Queue`
-- `51103 Whatsapp Logs`
+- `51100 WhatsApp Setup`
+- `51101 WhatsApp Templates`
+- `51102 WhatsApp Message Queue`
+- `51103 WhatsApp Logs`
 - `51104 Wa Media`
 - `51105 Wa Staging Media List`
 
@@ -68,7 +72,7 @@ Business-specific rules (which document, which template, who receives, report ID
 
 ## 3) Setup
 
-Open **Whatsapp Setup** and configure:
+Open **WhatsApp Setup** and configure:
 - API URL
 - API Version
 - Phone Number ID
@@ -96,21 +100,19 @@ On install per company:
 
 ---
 
-## 5) Public API usage (`Whatsapp Mgmt`)
-
-> Note: parameter name in signatures is `Reciepent` (spelling in code).
+## 5) Public API usage (`WhatsApp Mgmt`)
 
 ## 5.1 Queue message (no media)
 
 ```al
 var
-    WAMgmt: Codeunit "Whatsapp Mgmt";
+    WAMgmt: Codeunit "WhatsApp Mgmt";
     ComponentsJson: Text;
     Ok: Boolean;
 begin
     ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"John"}]}]';
 
-    Ok := WAMgmt.InsertMessageQueue(
+    Ok := WAMgmt.QueueTemplateMessage(
         '2526XXXXXXX',
         'payment_receipt_v1',
         'en',
@@ -125,7 +127,7 @@ end;
 
 ```al
 var
-    WAMgmt: Codeunit "Whatsapp Mgmt";
+    WAMgmt: Codeunit "WhatsApp Mgmt";
     TempBlob: Codeunit "Temp Blob";
     OutStr: OutStream;
     InStr: InStream;
@@ -140,14 +142,14 @@ begin
     TempBlob.CreateInStream(InStr);
 
     // stage file and get placeholder token
-    StagingRecId := WAMgmt.UploadMediaStaging(Placeholder, InStr, 'INV-1001', 'pdf');
+    StagingRecId := WAMgmt.StageMedia(Placeholder, InStr, 'INV-1001', 'pdf');
 
     // include placeholder in template header component id
     ComponentsJson :=
       '[{"type":"header","parameters":[{"type":"document","document":{"id":"' + Placeholder + '","filename":"INV-1001.pdf"}}]},' +
       '{"type":"body","parameters":[{"type":"text","text":"John"}]}]';
 
-    Ok := WAMgmt.InsertMessageQueue(
+    Ok := WAMgmt.QueueTemplateMessage(
         '2526XXXXXXX',
         'order_inv_v2',
         'en',
@@ -164,14 +166,14 @@ end;
 
 ```al
 var
-    WAMgmt: Codeunit "Whatsapp Mgmt";
+    WAMgmt: Codeunit "WhatsApp Mgmt";
     StatusResponse: Text;
     WAId: Text;
     Ok: Boolean;
     ComponentsJson: Text;
 begin
     ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"Jane"}]}]';
-    Ok := WAMgmt.SendMessageTypeIndividual('2526XXXXXXX', 'welcome_template', 'en', ComponentsJson, StatusResponse, WAId);
+    Ok := WAMgmt.SendTemplateMessageIndividual('2526XXXXXXX', 'welcome_template', 'en', ComponentsJson, StatusResponse, WAId);
 end;
 ```
 
@@ -179,17 +181,19 @@ end;
 
 ```al
 var
-    WAMgmt: Codeunit "Whatsapp Mgmt";
+    WAMgmt: Codeunit "WhatsApp Mgmt";
     TempBlob: Codeunit "Temp Blob";
     OutStr: OutStream;
     InStr: InStream;
     MediaId: Text;
+    ErrorText: Text;
+    Ok: Boolean;
 begin
     TempBlob.CreateOutStream(OutStr);
     OutStr.WriteText('sample');
     TempBlob.CreateInStream(InStr);
 
-    MediaId := WAMgmt.UploadFile(InStr, 'txt', 'REF-1');
+    Ok := WAMgmt.TryUploadFile(InStr, 'txt', 'REF-1', MediaId, ErrorText);
 end;
 ```
 
@@ -197,7 +201,7 @@ end;
 
 ## 6) Media staging flow (important)
 
-1. Integration app creates staged record using `UploadMediaStaging(...)` and gets placeholder.
+1. Integration app creates staged record using `StageMedia(...)` and gets placeholder.
 2. Integration app inserts queue message with `WithMedia = true` and staged record id.
 3. `Upload Staged Media Task` uploads staged blob, then replaces placeholder in queue components.
 4. After replacement succeeds and all staged records for queue entry complete, queue message moves to `Pending`.
@@ -230,11 +234,11 @@ Operational fields include retry/attempt counters, timestamps, processing worker
 
 ## 8) Operational pages
 
-- **Whatsapp Message Queue**: inspect statuses, reset/retry operations
-- **Whatsapp Templates**: sync templates from API
+- **WhatsApp Message Queue**: inspect statuses, reset/retry operations
+- **WhatsApp Templates**: sync templates from API
 - **Wa Media**: media records and download action
 - **Wa Staging Media List**: inspect staged records and manual upload action
-- **Whatsapp Logs**: troubleshooting trail
+- **WhatsApp Logs**: troubleshooting trail
 
 ---
 
@@ -254,7 +258,7 @@ Keep dependent app responsibilities:
 - template mapping by business rules
 - recipient collection/normalization
 - report generation (if needed)
-- calling `Whatsapp Mgmt` APIs
+- calling `WhatsApp Mgmt` APIs
 
 Keep Base App responsibilities:
 - API transport
@@ -267,7 +271,7 @@ Keep Base App responsibilities:
 
 ## 11) Known constraints / notes
 
-- Public signatures use `Reciepent` (legacy spelling).
+- Public signatures use `Recipient` spelling.
 - Queue methods return `Boolean`; log/error fields should be inspected for operational diagnosis.
 - Prefer queue-based integration in production over direct send.
 
@@ -340,4 +344,4 @@ For each PR/commit:
 
 ---
 
-If you are integrating from an implementation app, start with `Whatsapp Mgmt.InsertMessageQueue(...)` and keep business-specific rules outside this Base App.
+If you are integrating from an implementation app, start with `WhatsApp Mgmt.QueueTemplateMessage(...)` and keep business-specific rules outside this Base App.
