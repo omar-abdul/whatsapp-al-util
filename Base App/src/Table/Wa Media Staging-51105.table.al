@@ -52,6 +52,13 @@ table 51105 "Wa Media Staging"
             DataClassification = CustomerContent;
             Editable = false;
         }
+        field(9; "Upload Retry Count"; Integer)
+        {
+            Caption = 'Upload Retry Count';
+            DataClassification = CustomerContent;
+            Editable = false;
+            InitValue = 0;
+        }
 
 
     }

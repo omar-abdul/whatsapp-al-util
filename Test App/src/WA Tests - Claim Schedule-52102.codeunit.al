@@ -14,14 +14,14 @@ codeunit 52102 "WA Tests - Claim Schedule"
     procedure TryClaimForSendClaimsEligiblePendingEntry()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Pending, 0DT);
 
 
-        Assert.IsTrue(WhatsappMgmt.TryClaimForSend(Queue."Entry No.", 'Worker-A'), 'Expected claim to succeed for pending entry.');
+        Assert.IsTrue(QueueState.TryClaimForSend(Queue."Entry No.", 'Worker-A'), 'Expected claim to succeed for pending entry.');
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::Processing, Queue."Message Status", 'Expected entry to be Processing after claim.');
@@ -33,26 +33,26 @@ codeunit 52102 "WA Tests - Claim Schedule"
     procedure TryClaimForSendFailsForFutureNextAttempt()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Pending, CurrentDateTime() + 60000);
 
-        Assert.IsFalse(WhatsappMgmt.TryClaimForSend(Queue."Entry No.", 'Worker-A'), 'Claim must fail when Next Attempt At is in the future.');
+        Assert.IsFalse(QueueState.TryClaimForSend(Queue."Entry No.", 'Worker-A'), 'Claim must fail when Next Attempt At is in the future.');
     end;
 
     [Test]
     procedure TryScheduleTaskForQueueSetsScheduledFields()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Pending, 0DT);
 
-        Assert.IsTrue(WhatsappMgmt.TryScheduleTaskForQueue(Queue."Entry No.", 10000, 'UnitTest'), 'Expected scheduling to succeed for pending entry.');
+        Assert.IsTrue(QueueState.TryScheduleTaskForQueue(Queue."Entry No.", 10000, 'UnitTest'), 'Expected scheduling to succeed for pending entry.');
 
         Queue.Get(Queue."Entry No.");
         Assert.AreNotEqual(0DT, Queue."Scheduled At", 'Expected Scheduled At to be set.');
@@ -64,43 +64,43 @@ codeunit 52102 "WA Tests - Claim Schedule"
     procedure TryScheduleTaskForQueueFailsWhenAlreadyScheduledInFuture()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Pending, 0DT);
         Queue."Scheduled At" := CurrentDateTime() + 120000;
         Queue.Modify(true);
 
-        Assert.IsFalse(WhatsappMgmt.TryScheduleTaskForQueue(Queue."Entry No.", 5000, 'UnitTest'), 'Expected second scheduling attempt to be rejected.');
+        Assert.IsFalse(QueueState.TryScheduleTaskForQueue(Queue."Entry No.", 5000, 'UnitTest'), 'Expected second scheduling attempt to be rejected.');
     end;
 
     [Test]
     procedure GetRetryDelayMsDefaultsToThirtySecondsForMissingEntry()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
+        QueueState: Codeunit "WA Queue State Mgt";
         DelayMs: Integer;
     begin
         Initialize();
 
-        DelayMs := WhatsappMgmt.GetRetryDelayMs(999999);
+        DelayMs := QueueState.GetRetryDelayMs(999999);
         Assert.AreEqual(30000, DelayMs, 'Expected missing entry fallback delay to be 30000 ms.');
     end;
 
     local procedure Initialize()
     var
-        Queue: Record "Whatsapp Message Queue";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Queue.DeleteAll();
     end;
 
-    local procedure CreateQueueEntry(var Queue: Record "Whatsapp Message Queue"; Status: Enum "Message Status Type"; NextAttemptAt: DateTime)
+    local procedure CreateQueueEntry(var Queue: Record "WhatsApp Message Queue"; Status: Enum "Message Status Type"; NextAttemptAt: DateTime)
     var
         OutStr: OutStream;
     begin
         Queue.Init();
-        Queue."Reciepient Phone Number" := '971500111111';
+        Queue."Recipient Phone Number" := '971500111111';
         Queue."Template Name" := 'template';
         Queue."Language Code" := 'en';
         Queue.Components.CreateOutStream(OutStr, TextEncoding::UTF8);

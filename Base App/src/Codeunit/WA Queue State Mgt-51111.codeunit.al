@@ -87,7 +87,7 @@ codeunit 51111 "WA Queue State Mgt"
         MessageQueue: Record "WhatsApp Message Queue";
         RetrySetup: Record "WhatsApp Setup";
     begin
-        RetrySetup.Get();
+        RetrySetup.GetDefault(RetrySetup);
         MessageQueue.LockTable();
         if not MessageQueue.Get(EntryNo) then
             exit(false);
@@ -196,6 +196,29 @@ codeunit 51111 "WA Queue State Mgt"
         MessageQueue."Processing Started At" := 0DT;
         MessageQueue."Processing Worker Id" := '';
         MessageQueue.Modify(true);
+        SchedulePendingIfTaskScheduler(MessageQueue."Entry No.");
+    end;
+
+    local procedure SchedulePendingIfTaskScheduler(EntryNo: Integer)
+    var
+        WhatsAppSetup: Record "WhatsApp Setup";
+        MessageQueue: Record "WhatsApp Message Queue";
+        NotBefore: DateTime;
+    begin
+        if not WhatsAppSetup.GetDefault(WhatsAppSetup) then
+            exit;
+
+        if WhatsAppSetup."Dispatch Method" <> WhatsAppSetup."Dispatch Method"::"Task Scheduler" then
+            exit;
+
+        if not MessageQueue.Get(EntryNo) then
+            exit;
+
+        if not TryScheduleTaskForQueue(EntryNo, 10000, 'Reset-Retry') then
+            exit;
+
+        NotBefore := CurrentDateTime() + 10000;
+        TaskScheduler.CreateTask(Codeunit::"Send Taskscheduler", Codeunit::"Send Taskscheduler Err", true, CompanyName, NotBefore, MessageQueue.RecordId);
     end;
 
     internal procedure HandleUnhandledTaskSchedulerSendFailure(EntryNo: Integer; ErrorMessage: Text; RetryDelayMs: Integer; WorkerId: Text[100]): Boolean
@@ -205,7 +228,7 @@ codeunit 51111 "WA Queue State Mgt"
         NotBefore: DateTime;
     begin
         if ReleaseClaimToPending(EntryNo, ErrorMessage, RetryDelayMs) then begin
-            if WhatsAppSetup.Get() and (WhatsAppSetup."Dispatch Method" = WhatsAppSetup."Dispatch Method"::"Task Scheduler") then begin
+            if WhatsAppSetup.GetDefault(WhatsAppSetup) and (WhatsAppSetup."Dispatch Method" = WhatsAppSetup."Dispatch Method"::"Task Scheduler") then begin
                 if not TryScheduleTaskForQueue(EntryNo, RetryDelayMs, WorkerId) then
                     exit(false);
 

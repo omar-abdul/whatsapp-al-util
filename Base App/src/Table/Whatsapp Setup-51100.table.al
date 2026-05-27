@@ -43,7 +43,8 @@ table 51100 "WhatsApp Setup"
         }
         field(6; "Retry Attempts"; Integer)
         {
-            Caption = 'Retry Attempts';
+            Caption = 'Max Retries';
+            ToolTip = 'Maximum number of retry attempts after a send or media upload failure.';
             InitValue = 3;
         }
     }
@@ -120,7 +121,19 @@ table 51100 "WhatsApp Setup"
             WhatsAppBusinessID := '';
     end;
 
+    internal procedure GetDefault(var WhatsAppSetup: Record "WhatsApp Setup"): Boolean
+    begin
+        exit(WhatsAppSetup.Get(DefaultSetupCodeTxt));
+    end;
+
+    internal procedure GetDefaultOrError(var WhatsAppSetup: Record "WhatsApp Setup")
+    begin
+        if not GetDefault(WhatsAppSetup) then
+            Error('WhatsApp Setup must be created before using WhatsApp services.');
+    end;
+
     var
+        DefaultSetupCodeTxt: Label 'DEFAULT', Locked = true;
         ApiKey_Lbl: Label 'ApiKey', Locked = true;
         PhoneNumberID_Lbl: Label 'PhoneNumberID', Locked = true;
         WhatsAppBusinessID_Lbl: Label 'WhatsAppBusinessID', Locked = true;

@@ -23,7 +23,7 @@ codeunit 52128 "WA Tests - Enum Status"
 
     local procedure Initialize()
     var
-        Queue: Record "Whatsapp Message Queue";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Queue.DeleteAll();
     end;
@@ -31,11 +31,11 @@ codeunit 52128 "WA Tests - Enum Status"
     local procedure AssertStatusRoundTrip(ExpectedStatus: Enum "Message Status Type")
     var
         Assert: Codeunit "Assert";
-        Queue: Record "Whatsapp Message Queue";
+        Queue: Record "WhatsApp Message Queue";
         OutStr: OutStream;
     begin
         Queue.Init();
-        Queue."Reciepient Phone Number" := '971500999999';
+        Queue."Recipient Phone Number" := '971500999999';
         Queue."Template Name" := 'status_test';
         Queue."Language Code" := 'en';
         Queue.Components.CreateOutStream(OutStr, TextEncoding::UTF8);

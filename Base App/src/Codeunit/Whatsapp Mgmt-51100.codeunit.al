@@ -4,15 +4,12 @@ using System.Utilities;
 
 codeunit 51100 "WhatsApp Mgmt"
 {
-
-
     procedure QueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer): Boolean
     var
         StagedMediaRecIds: List of [RecordId];
     begin
         exit(QueueTemplateMessage(Recipient, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo, false, StagedMediaRecIds));
     end;
-
 
     procedure QueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecId: RecordId): Boolean
     var
@@ -25,16 +22,29 @@ codeunit 51100 "WhatsApp Mgmt"
 
     procedure QueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecIds: List of [RecordId]): Boolean
     var
+        ErrorText: Text;
+    begin
+        ClearLastError();
+
+        if TryQueueTemplateMessage(Recipient, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo, WithMedia, StagedMediaRecIds) then
+            exit(true);
+
+        ErrorText := GetLastErrorText();
+        if ErrorText = '' then
+            ErrorText := 'Queue insert failed.';
+        Logger.LogWithContext(ErrorText, 'Error', 'WhatsApp Mgmt.QueueTemplateMessage', 0, 0, ReferenceNo);
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryQueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; WithMedia: Boolean; StagedMediaRecIds: List of [RecordId])
+    var
         WhatsAppMessageQueue: Record "WhatsApp Message Queue";
         OutStr: OutStream;
         ErrorText: Text;
-
     begin
-        if WithMedia and (StagedMediaRecIds.Count() = 0) then begin
-            Logger.Log('Message queue insert skipped: at least one staged media record is required when WithMedia is true.');
-            exit(false);
-        end;
-
+        if WithMedia and (StagedMediaRecIds.Count() = 0) then
+            Error('At least one staged media record is required when WithMedia is true.');
 
         WhatsAppMessageQueue.Init();
         WhatsAppMessageQueue."Recipient Phone Number" := Recipient;
@@ -75,55 +85,24 @@ codeunit 51100 "WhatsApp Mgmt"
                 WhatsAppMessageQueue."Scheduled At" := 0DT;
                 WhatsAppMessageQueue."Scheduled By" := '';
                 WhatsAppMessageQueue.Modify(true);
-                Logger.LogWithContext('Message queue insert failed while linking media: ' + ErrorText, 'Error', 'WhatsApp Mgmt.QueueTemplateMessage', WhatsAppMessageQueue."Entry No.", 0, ReferenceNo);
-                exit(false);
+                Error(ErrorText);
             end;
 
             EnqueueStagedMediaTasks(StagedMediaRecIds);
-            Logger.log('Media tasks created');
         end else
             ScheduleIfTaskScheduler(WhatsAppMessageQueue);
-        Logger.LogWithContext('Message Queue inserted successfully: ' + Format(WhatsAppMessageQueue."Entry No."), 'Info', 'WhatsApp Mgmt.QueueTemplateMessage', WhatsAppMessageQueue."Entry No.", 0, ReferenceNo);
-
-        exit(true);
     end;
-
-
 
     local procedure ScheduleIfTaskScheduler(WAmsg: Record "WhatsApp Message Queue")
     var
         Dispatcher: Codeunit "WA Dispatcher";
     begin
-        WhatsAppSetup.Get();
-        if (WhatsAppSetup."Dispatch Method" = WhatsAppSetup."Dispatch Method"::"Task Scheduler") then
-            Dispatcher.ScheduleTask(WAmsg, 10000, 'Mgmt.Send')
-        else
-            // Job queue already initialization and running already handled on setup changed
-            exit
+        if not WhatsAppSetup.GetDefault(WhatsAppSetup) then
+            exit;
+
+        if WhatsAppSetup."Dispatch Method" = WhatsAppSetup."Dispatch Method"::"Task Scheduler" then
+            Dispatcher.ScheduleTask(WAmsg, 10000, 'Mgmt.Send');
     end;
-
-    internal procedure SafeSendTemplateMessageIndividual(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; var StatusResponse: Text; var WAId: Text): Boolean
-    begin
-        Clear(StatusResponse);
-        Clear(WAId);
-        ClearLastError();
-
-        if TrySendTemplateMessageIndividual(Recipient, TemplateName, LanguageCode, Components, StatusResponse, WAId) then
-            exit(true);
-
-        StatusResponse := CopyStr(GetLastErrorText(), 1, MaxStrLen(StatusResponse));
-        WAId := '';
-        exit(false);
-    end;
-
-    [TryFunction]
-    local procedure TrySendTemplateMessageIndividual(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; var StatusResponse: Text; var WAId: Text)
-    begin
-        if not SendTemplateMessageIndividual(Recipient, TemplateName, LanguageCode, Components, StatusResponse, WAId) then
-            Error(StatusResponse);
-    end;
-
-
 
     procedure SendTemplateMessageIndividual(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; var StatusResponse: Text; var WAId: Text): Boolean
     var
@@ -132,35 +111,31 @@ codeunit 51100 "WhatsApp Mgmt"
         URL: Text;
         ApiKey: SecretText;
         PhoneNumberID: Text[100];
-
     begin
+        Clear(StatusResponse);
+        Clear(WAId);
+
         SetupValidator.EnsureCanSendMessage();
-        WhatsAppSetup.Get();
+        WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
         URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + PhoneNumberID + '/messages';
         WhatsAppSetup.GetApiKey(ApiKey);
 
         if (Recipient = '') or (TemplateName = '') or (LanguageCode = '') then begin
-            Error('Recipient, TemplateName and LanguageCode are required');
+            StatusResponse := 'Recipient, TemplateName and LanguageCode are required';
+            exit(false);
         end;
-        Logger.LogWithContext('Sending message to ' + Recipient + ' with Template ' + TemplateName + ' and Language ' + LanguageCode, 'Info', 'WhatsApp Mgmt.SendTemplateMessageIndividual', 0, 0, '');
 
         if WhatsAppService.SendTemplateMessageIndividualImp(URL, Recipient, TemplateName, LanguageCode, Components, ApiKey, ResponseMessage, ErrorMessage) then begin
-            Logger.LogWithContext('Message sent successfully: ' + ResponseMessage, 'Info', 'WhatsApp Mgmt.SendTemplateMessageIndividual', 0, 0, '');
             if not TryParseSendResponse(ResponseMessage, StatusResponse, WAId, ErrorMessage) then begin
                 StatusResponse := CopyStr(ErrorMessage, 1, MaxStrLen(StatusResponse));
-                WAId := '';
                 exit(false);
             end;
             exit(true);
-
-        end
-        else begin
-            Logger.LogWithContext('Message send failed: ' + ErrorMessage, 'Error', 'WhatsApp Mgmt.SendTemplateMessageIndividual', 0, 0, '');
-            StatusResponse := CopyStr(ErrorMessage, 1, MaxStrLen(StatusResponse));
-            WAId := '';
-            exit(false);
         end;
+
+        StatusResponse := CopyStr(ErrorMessage, 1, MaxStrLen(StatusResponse));
+        exit(false);
     end;
 
     local procedure TryParseSendResponse(ResponseMessage: Text; var StatusResponse: Text; var WAId: Text; var ErrorMessage: Text): Boolean
@@ -180,23 +155,13 @@ codeunit 51100 "WhatsApp Mgmt"
             exit(false);
         end;
 
-        if not JsonObj.Get('messages', MessagesTok) then begin
-            ErrorMessage := 'WhatsApp send response did not include messages.';
+        if not JsonObj.Get('messages', MessagesTok) or not MessagesTok.IsArray() then begin
+            ErrorMessage := 'WhatsApp send response did not include a messages array.';
             exit(false);
         end;
 
-        if not MessagesTok.IsArray() then begin
-            ErrorMessage := 'WhatsApp send response messages field was not an array.';
-            exit(false);
-        end;
-
-        if not MessagesTok.AsArray().Get(0, MessageTok) then begin
+        if not MessagesTok.AsArray().Get(0, MessageTok) or not MessageTok.IsObject() then begin
             ErrorMessage := 'WhatsApp send response messages array was empty.';
-            exit(false);
-        end;
-
-        if not MessageTok.IsObject() then begin
-            ErrorMessage := 'WhatsApp send response first message was not an object.';
             exit(false);
         end;
 
@@ -214,7 +179,6 @@ codeunit 51100 "WhatsApp Mgmt"
         WAId := IdTok.AsValue().AsText();
         exit(true);
     end;
-
 
     procedure SyncTemplates(): boolean
     var
@@ -245,18 +209,16 @@ codeunit 51100 "WhatsApp Mgmt"
         TempToken: JsonToken;
     begin
         SetupValidator.EnsureCanSyncTemplates();
-        WhatsAppSetup.get();
+        WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetWhatsAppBusinessID(WABusinessId);
 
-        URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + WABusinessId + '/message_templates?fields=id,name,language,category,status,parameter_format';
+        URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + WABusinessId +
+            '/message_templates?fields=id,name,language,category,status,parameter_format&limit=100';
         WhatsAppSetup.GetApiKey(ApiKey);
-        Logger.LogWithContext('Starting to sync templates.', 'Info', 'WhatsApp Mgmt.SyncTemplates', 0, 0, '');
 
-        if not WhatsAppService.GetTemplates(URL, Templates, ApiKey, ErrorMessage) then
+        if not WhatsAppService.GetAllMessageTemplates(URL, ApiKey, Templates, ErrorMessage) then
             Error(ErrorMessage);
 
-        // Parse every token into a temp record first.
-        // Only wipe the live table once we know the full response is clean.
         TempTemplates.Reset();
         TempTemplates.DeleteAll();
         foreach JsonTok in Templates do begin
@@ -283,7 +245,6 @@ codeunit 51100 "WhatsApp Mgmt"
             TempTemplates.Insert();
         end;
 
-        // All tokens parsed cleanly — now swap into the live table.
         WhatsAppTemplates.DeleteAll();
         TempTemplates.Reset();
         if TempTemplates.FindSet() then
@@ -292,9 +253,9 @@ codeunit 51100 "WhatsApp Mgmt"
                 WhatsAppTemplates.TransferFields(TempTemplates);
                 WhatsAppTemplates.Insert();
             until TempTemplates.Next() = 0;
-        Logger.LogWithContext('Templates synced successfully: ' + Format(Templates.Count()), 'Info', 'WhatsApp Mgmt.SyncTemplates', 0, 0, '');
-    end;
 
+        Logger.LogWithContext('Templates synced: ' + Format(Templates.Count()), 'Info', 'WhatsApp Mgmt.SyncTemplates', 0, 0, '');
+    end;
 
     procedure TryUploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; var MediaId: Text; var ErrorText: Text): Boolean
     begin
@@ -325,7 +286,7 @@ codeunit 51100 "WhatsApp Mgmt"
         MediaId := '';
 
         SetupValidator.EnsureCanUploadMedia();
-        WhatsAppSetup.Get();
+        WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
         URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + PhoneNumberID + '/media';
         WhatsAppSetup.GetApiKey(ApiKey);
@@ -333,7 +294,6 @@ codeunit 51100 "WhatsApp Mgmt"
         if not WhatsAppService.UploadFileImp(FileInstream, ApiKey, URL, Ext, MediaId, ErrorMessage) then
             Error(ErrorMessage);
 
-        Logger.LogWithContext('File uploaded successfully: ' + MediaId, 'Info', 'WhatsApp Mgmt.TryUploadFile', 0, 0, ReferenceNo);
         WAMedia.Init();
         WAMedia."Media Id" := MediaId;
         WAMedia."Media Type" := Ext;
@@ -359,7 +319,7 @@ codeunit 51100 "WhatsApp Mgmt"
             Error('Media Id is required.');
 
         SetupValidator.EnsureCanDownloadMedia();
-        WhatsAppSetup.Get();
+        WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
         WhatsAppSetup.GetApiKey(ApiKey);
         MetadataUrl := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + MediaId + '?phone_number_id=' + PhoneNumberID;
@@ -376,12 +336,9 @@ codeunit 51100 "WhatsApp Mgmt"
             FileExtension := 'bin';
         FileName := MediaId + '.' + FileExtension;
         DownloadFromStream(FileInStream, 'Download WhatsApp Media', '', '', FileName);
-        Logger.LogWithContext('Media downloaded successfully. Media Id: ' + MediaId, 'Info', 'WhatsApp Mgmt.DownloadMedia', 0, 0, '');
     end;
 
-
-
-    procedure StageMedia(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId;
+    procedure StageMedia(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId
     var
         StagedMediaRecId: RecordId;
         ErrorText: Text;
@@ -389,37 +346,42 @@ codeunit 51100 "WhatsApp Mgmt"
         if TryStageMedia(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId, ErrorText) then
             exit(StagedMediaRecId);
 
-        Error(ErrorText);
+        exit(StagedMediaRecId);
     end;
 
     procedure TryStageMedia(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId; var ErrorText: Text): Boolean
+    begin
+        Clear(StagedMediaRecId);
+        Clear(ErrorText);
+        ClearLastError();
+
+        if TryStageMediaInternal(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId) then
+            exit(true);
+
+        ErrorText := GetLastErrorText();
+        if ErrorText = '' then
+            ErrorText := 'Media staging failed.';
+        Logger.LogWithContext(ErrorText, 'Error', 'WhatsApp Mgmt.TryStageMedia', 0, 0, ReferenceNo);
+        exit(false);
+    end;
+
+    [TryFunction]
+    local procedure TryStageMediaInternal(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId)
     var
         WaMediaStaging: Record "Wa Media Staging";
         OutStream: OutStream;
     begin
-        Clear(StagedMediaRecId);
-        ErrorText := '';
-
         if Placeholder = '' then
             Placeholder := GenerateRandomPlaceholder();
 
-        if ReferenceNo = '' then begin
-            ErrorText := 'Reference No. is required when staging WhatsApp media.';
-            Logger.Log(ErrorText);
-            exit(false);
-        end;
+        if ReferenceNo = '' then
+            Error('Reference No. is required when staging WhatsApp media.');
 
-        if FileExt = '' then begin
-            ErrorText := 'File Extension is required when staging WhatsApp media.';
-            Logger.Log(ErrorText);
-            exit(false);
-        end;
+        if FileExt = '' then
+            Error('File Extension is required when staging WhatsApp media.');
 
-        if FileInstream.EOS() then begin
-            ErrorText := 'File stream is empty when staging WhatsApp media.';
-            Logger.Log(ErrorText);
-            exit(false);
-        end;
+        if FileInstream.EOS() then
+            Error('File stream is empty when staging WhatsApp media.');
 
         WaMediaStaging.Init();
         WaMediaStaging.Placeholder := Placeholder;
@@ -428,11 +390,10 @@ codeunit 51100 "WhatsApp Mgmt"
         WaMediaStaging.Status := WaMediaStaging.Status::Pending;
         WaMediaStaging."Reference No." := ReferenceNo;
         WaMediaStaging."File Extension" := FileExt;
+        WaMediaStaging."Upload Retry Count" := 0;
         WaMediaStaging.Insert(true);
 
         StagedMediaRecId := WaMediaStaging.RecordId;
-        Logger.LogWithContext('Media staging inserted successfully: ' + Format(WaMediaStaging."Entry No."), 'Info', 'WhatsApp Mgmt.StageMedia', 0, WaMediaStaging."Entry No.", ReferenceNo);
-        exit(true);
     end;
 
     procedure GenerateRandomPlaceholder(): Text
@@ -443,7 +404,6 @@ codeunit 51100 "WhatsApp Mgmt"
         exit('<staged-media-placeholder>' + CopyStr(RandomToken, 1, 20) + '<staged-media-placeholder>');
     end;
 
-
     local procedure TryLinkStagingToQueue(StagedMediaRecIds: List of [RecordId]; QueueEntryNo: Integer; var ErrorText: Text): Boolean
     var
         WaMediaStaging: Record "Wa Media Staging";
@@ -453,26 +413,22 @@ codeunit 51100 "WhatsApp Mgmt"
 
         foreach StagedMediaRecId in StagedMediaRecIds do begin
             if StagedMediaRecId.TableNo <> Database::"Wa Media Staging" then begin
-                ErrorText := StrSubstNo('Invalid staged media record type for queue entry %1. RecordId: %2.', QueueEntryNo, Format(StagedMediaRecId));
-                Logger.Log(ErrorText);
+                ErrorText := StrSubstNo('Invalid staged media record type for queue entry %1.', QueueEntryNo);
                 exit(false);
             end;
 
             if not WaMediaStaging.Get(StagedMediaRecId) then begin
-                ErrorText := StrSubstNo('Staged media record %1 no longer exists for queue entry %2.', Format(StagedMediaRecId), QueueEntryNo);
-                Logger.Log(ErrorText);
+                ErrorText := StrSubstNo('Staged media record no longer exists for queue entry %1.', QueueEntryNo);
                 exit(false);
             end;
 
             if WaMediaStaging.Status <> WaMediaStaging.Status::Pending then begin
-                ErrorText := StrSubstNo('Staged media record %1 is not Pending. Current status: %2.', WaMediaStaging."Entry No.", Format(WaMediaStaging.Status));
-                Logger.Log(ErrorText);
+                ErrorText := StrSubstNo('Staged media record %1 is not Pending.', WaMediaStaging."Entry No.");
                 exit(false);
             end;
 
             if (WaMediaStaging."Queue Entry No." <> 0) and (WaMediaStaging."Queue Entry No." <> QueueEntryNo) then begin
-                ErrorText := StrSubstNo('Staged media record %1 is already linked to queue entry %2 and cannot be linked to queue entry %3.', WaMediaStaging."Entry No.", WaMediaStaging."Queue Entry No.", QueueEntryNo);
-                Logger.Log(ErrorText);
+                ErrorText := StrSubstNo('Staged media record %1 is already linked to queue entry %2.', WaMediaStaging."Entry No.", WaMediaStaging."Queue Entry No.");
                 exit(false);
             end;
         end;
@@ -481,7 +437,6 @@ codeunit 51100 "WhatsApp Mgmt"
             WaMediaStaging.Get(StagedMediaRecId);
             WaMediaStaging."Queue Entry No." := QueueEntryNo;
             WaMediaStaging.Modify(true);
-            Logger.Log('Staged media record ' + Format(WaMediaStaging."Entry No.") + ' linked to queue entry ' + Format(QueueEntryNo));
         end;
 
         exit(true);
@@ -490,9 +445,20 @@ codeunit 51100 "WhatsApp Mgmt"
     local procedure EnqueueStagedMediaTasks(StagedMediaRecIds: List of [RecordId])
     var
         StagedMediaRecId: RecordId;
+        TaskIndex: Integer;
+        BaseDelayMs: Integer;
+        StaggerMs: Integer;
+        TaskDelayMs: Integer;
     begin
-        foreach StagedMediaRecId in StagedMediaRecIds do
-            TaskScheduler.CreateTask(Codeunit::"Upload Staged Media Task", Codeunit::"Upload Staged Media Task Err", true, CompanyName, CurrentDateTime() + 5000, StagedMediaRecId);
+        BaseDelayMs := 5000;
+        StaggerMs := 15000;
+        TaskIndex := 0;
+
+        foreach StagedMediaRecId in StagedMediaRecIds do begin
+            TaskDelayMs := BaseDelayMs + (TaskIndex * StaggerMs);
+            TaskScheduler.CreateTask(Codeunit::"Upload Staged Media Task", Codeunit::"Upload Staged Media Task Err", true, CompanyName, CurrentDateTime() + TaskDelayMs, StagedMediaRecId);
+            TaskIndex += 1;
+        end;
     end;
 
     var
@@ -500,5 +466,4 @@ codeunit 51100 "WhatsApp Mgmt"
         WhatsAppSetup: Record "WhatsApp Setup";
         Logger: Codeunit Logger;
         SetupValidator: Codeunit "WA Setup Validator";
-
 }

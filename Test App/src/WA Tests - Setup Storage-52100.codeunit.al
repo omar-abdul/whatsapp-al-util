@@ -12,72 +12,72 @@ codeunit 52100 "WA Tests - Setup Storage"
     procedure SetupInsertWithBlankCodeDefaultsToDefault()
     var
         Assert: Codeunit "Assert";
-        WhatsappSetup: Record "Whatsapp Setup";
+        WhatsAppSetup: Record "WhatsApp Setup";
     begin
         Initialize();
 
-        WhatsappSetup.Init();
-        WhatsappSetup.Insert(true);
+        WhatsAppSetup.Init();
+        WhatsAppSetup.Insert(true);
 
-        Assert.IsTrue(WhatsappSetup.Get('DEFAULT'), 'Expected setup code DEFAULT to exist.');
+        Assert.IsTrue(WhatsAppSetup.Get('DEFAULT'), 'Expected setup code DEFAULT to exist.');
     end;
 
     [Test]
     procedure SetupCodeCannotBeChangedAfterInsert()
     var
-        WhatsappSetup: Record "Whatsapp Setup";
+        WhatsAppSetup: Record "WhatsApp Setup";
     begin
         EnsureSetup();
 
-        WhatsappSetup.Get('DEFAULT');
-        asserterror WhatsappSetup.Validate("Code", 'ALT');
+        WhatsAppSetup.Get('DEFAULT');
+        asserterror WhatsAppSetup.Validate("Code", 'ALT');
     end;
 
     [Test]
     procedure SetupStorageRoundTripForPhoneAndBusinessId()
     var
         Assert: Codeunit "Assert";
-        WhatsappSetup: Record "Whatsapp Setup";
+        WhatsAppSetup: Record "WhatsApp Setup";
         PhoneNumberId: Text[100];
-        WhatsappBusinessId: Text[100];
+        WhatsAppBusinessId: Text[100];
         DataScopeModule: DataScope;
     begin
         EnsureSetup();
-        WhatsappSetup.Get('DEFAULT');
+        WhatsAppSetup.Get('DEFAULT');
 
         IsolatedStorage.Set('PhoneNumberID', '1234567890', DataScopeModule::Module);
-        IsolatedStorage.Set('WhatsappBusinessID', '9876543210', DataScopeModule::Module);
+        IsolatedStorage.Set('WhatsAppBusinessID', '9876543210', DataScopeModule::Module);
 
         IsolatedStorage.Get('PhoneNumberID', DataScopeModule::Module, PhoneNumberId);
-        IsolatedStorage.Get('WhatsappBusinessID', DataScopeModule::Module, WhatsappBusinessId);
+        IsolatedStorage.Get('WhatsAppBusinessID', DataScopeModule::Module, WhatsAppBusinessId);
 
         Assert.AreEqual('1234567890', PhoneNumberId, 'PhoneNumberID round-trip failed.');
-        Assert.AreEqual('9876543210', WhatsappBusinessId, 'WhatsappBusinessID round-trip failed.');
+        Assert.AreEqual('9876543210', WhatsAppBusinessId, 'WhatsAppBusinessID round-trip failed.');
     end;
 
     [Test]
     procedure SetupGettersReturnEmptyValuesWhenStorageSetEmpty()
     var
         Assert: Codeunit "Assert";
-        WhatsappSetup: Record "Whatsapp Setup";
+        WhatsAppSetup: Record "WhatsApp Setup";
         PhoneNumberId: Text[100];
-        WhatsappBusinessId: Text[100];
+        WhatsAppBusinessId: Text[100];
         ApiKey: SecretText;
         DataScopeModule: DataScope;
     begin
         EnsureSetup();
-        WhatsappSetup.Get('DEFAULT');
+        WhatsAppSetup.Get('DEFAULT');
 
         IsolatedStorage.Set('PhoneNumberID', '', DataScopeModule::Module);
-        IsolatedStorage.Set('WhatsappBusinessID', '', DataScopeModule::Module);
+        IsolatedStorage.Set('WhatsAppBusinessID', '', DataScopeModule::Module);
         IsolatedStorage.SetEncrypted('ApiKey', SecretText.SecretStrSubstNo(''), DataScopeModule::Module);
 
         IsolatedStorage.Get('PhoneNumberID', DataScopeModule::Module, PhoneNumberId);
-        IsolatedStorage.Get('WhatsappBusinessID', DataScopeModule::Module, WhatsappBusinessId);
+        IsolatedStorage.Get('WhatsAppBusinessID', DataScopeModule::Module, WhatsAppBusinessId);
         IsolatedStorage.Get('ApiKey', DataScopeModule::Module, ApiKey);
 
         Assert.AreEqual('', PhoneNumberId, 'Expected empty PhoneNumberID when storage is unset.');
-        Assert.AreEqual('', WhatsappBusinessId, 'Expected empty WhatsappBusinessID when storage is unset.');
+        Assert.AreEqual('', WhatsAppBusinessId, 'Expected empty WhatsAppBusinessID when storage is unset.');
         Assert.IsTrue(IsolatedStorage.Contains('ApiKey', DataScopeModule::Module), 'Expected API key storage slot to exist.');
     end;
 
@@ -88,17 +88,17 @@ codeunit 52100 "WA Tests - Setup Storage"
 
     local procedure EnsureSetup()
     var
-        WhatsappSetup: Record "Whatsapp Setup";
+        WhatsAppSetup: Record "WhatsApp Setup";
     begin
         Initialize();
-        WhatsappSetup.Init();
-        WhatsappSetup.Insert(true);
+        WhatsAppSetup.Init();
+        WhatsAppSetup.Insert(true);
     end;
 
     local procedure ClearSetup()
     var
-        WhatsappSetup: Record "Whatsapp Setup";
+        WhatsAppSetup: Record "WhatsApp Setup";
     begin
-        WhatsappSetup.DeleteAll();
+        WhatsAppSetup.DeleteAll();
     end;
 }

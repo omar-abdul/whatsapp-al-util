@@ -38,8 +38,7 @@ codeunit 51110 "WA Setup Validator"
 
     local procedure GetSetup(var WhatsAppSetup: Record "WhatsApp Setup")
     begin
-        if not WhatsAppSetup.Get() then
-            Error('WhatsApp Setup must be created before using WhatsApp services.');
+        WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
     end;
 
     local procedure EnsureCommonSetup(var WhatsAppSetup: Record "WhatsApp Setup")

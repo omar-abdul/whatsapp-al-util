@@ -18,7 +18,7 @@ codeunit 51106 "Installation Event"
     var
         WhatsAppSetup: Record "WhatsApp Setup";
     begin
-        if WhatsAppSetup.Get() then
+        if WhatsAppSetup.GetDefault(WhatsAppSetup) then
             exit;
 
         WhatsAppSetup.Init();
@@ -69,7 +69,7 @@ codeunit 51106 "Installation Event"
         JobQueueEntry: Record "Job Queue Entry";
         WAsetup: Record "WhatsApp Setup";
     begin
-        if not WAsetup.Get() then
+        if not WAsetup.GetDefault(WAsetup) then
             exit;
 
         JobQueueEntry.SetRange("Object Type to Run", JobQueueEntry."Object Type to Run"::Codeunit);

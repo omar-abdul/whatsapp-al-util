@@ -79,14 +79,16 @@ codeunit 51103 "WhatsApp Service"
             exit(false);
         end;
         if not JsonObj.Get('id', JsonTok) then begin
-            if JsonObj.Get('error', JsonTok) then begin
-                ErrorMessage := 'Full Error Object: ' + Format(JsonTok) + CrLf;
-            end;
+            if JsonObj.Get('error', JsonTok) then
+                ErrorMessage := Format(JsonTok)
+            else
+                ErrorMessage := CopyStr(ResponseMessage, 1, MaxStrLen(ErrorMessage));
+            if ErrorMessage = '' then
+                ErrorMessage := 'Media upload response did not include a media id.';
             exit(false);
-        end
-        else begin
-            MediaId := JsonTok.AsValue().AsText();
         end;
+
+        MediaId := JsonTok.AsValue().AsText();
         exit(true);
 
     end;
@@ -108,7 +110,26 @@ codeunit 51103 "WhatsApp Service"
     end;
 
 
-    internal procedure GetTemplates(URL: Text; var Templates: JsonArray; ApiKey: SecretText; var ErrorMessage: Text): Boolean
+    internal procedure GetAllMessageTemplates(InitialUrl: Text; ApiKey: SecretText; var Templates: JsonArray; var ErrorMessage: Text): Boolean
+    var
+        NextUrl: Text;
+        PageData: JsonArray;
+        ItemToken: JsonToken;
+    begin
+        Clear(Templates);
+        NextUrl := InitialUrl;
+        repeat
+            if not GetMessageTemplatesPage(NextUrl, ApiKey, PageData, NextUrl, ErrorMessage) then
+                exit(false);
+
+            foreach ItemToken in PageData do
+                Templates.Add(ItemToken);
+        until NextUrl = '';
+
+        exit(true);
+    end;
+
+    local procedure GetMessageTemplatesPage(Url: Text; ApiKey: SecretText; var PageData: JsonArray; var NextUrl: Text; var ErrorMessage: Text): Boolean
     var
         Client: HttpClient;
         Content: HttpContent;
@@ -119,43 +140,62 @@ codeunit 51103 "WhatsApp Service"
         HttpStatusCode: Integer;
         JsonObj: JsonObject;
         JsonTok: JsonToken;
+        PagingObj: JsonObject;
         CrLf: Text[2];
     begin
+        Clear(PageData);
+        Clear(NextUrl);
         CrLf[1] := 13;
         CrLf[2] := 10;
+
         Content.GetHeaders(Headers);
         Headers.Remove('Content-Type');
         Headers.Add('Content-Type', 'application/json');
         Headers := Client.DefaultRequestHeaders();
         Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
-        IsSuccessful := Client.Get(URL, Response);
+        IsSuccessful := Client.Get(Url, Response);
         if not IsSuccessful then begin
-
             ErrorMessage := 'Http Error: Failed to Call the API';
             exit(false);
         end;
+
         if not Response.IsSuccessStatusCode() then begin
             Response.Content().ReadAs(ResponseMessage);
-            HttpStatusCode := response.HttpStatusCode();
+            HttpStatusCode := Response.HttpStatusCode();
             ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
             exit(false);
-
         end;
+
         Response.Content().ReadAs(ResponseMessage);
         if not JsonObj.ReadFrom(ResponseMessage) then begin
             ErrorMessage := 'Invalid template sync response JSON.';
             exit(false);
         end;
+
         if not JsonObj.Get('data', JsonTok) then begin
             ErrorMessage := 'No data found in the response';
             exit(false);
         end;
+
         if not JsonTok.IsArray() then begin
             ErrorMessage := 'Template sync response data field was not an array.';
             exit(false);
         end;
-        Templates := JsonTok.AsArray();
+
+        PageData := JsonTok.AsArray();
+
+        if JsonObj.Get('paging', JsonTok) and JsonTok.IsObject() then begin
+            PagingObj := JsonTok.AsObject();
+            if PagingObj.Get('next', JsonTok) and JsonTok.IsValue() then
+                NextUrl := JsonTok.AsValue().AsText();
+        end;
+
         exit(true);
+    end;
+
+    internal procedure GetTemplates(URL: Text; var Templates: JsonArray; ApiKey: SecretText; var ErrorMessage: Text): Boolean
+    begin
+        exit(GetAllMessageTemplates(URL, ApiKey, Templates, ErrorMessage));
     end;
 
     internal procedure SendTemplateMessageIndividualImp(URL: Text; Reciepent: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ApiKey: SecretText; var ResponseMessage: Text; var ErrorMessage: Text): Boolean

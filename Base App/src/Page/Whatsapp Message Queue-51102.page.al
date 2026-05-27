@@ -97,7 +97,7 @@ page 51102 "WhatsApp Message Queue"
                     Dispatcher: Codeunit "WA Dispatcher";
                     WASetup: Record "WhatsApp Setup";
                 begin
-                    WASetup.Get();
+                    WASetup.GetDefault(WASetup);
                     if WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler" then
                         Error('Process Queue is disabled when Dispatch Method is Task Scheduler. Use Schedule Send instead.');
                     Dispatcher.ProcessMsgQueue();

@@ -5,7 +5,6 @@ codeunit 51112 "WA Queue Processor"
     internal procedure ProcessQueueEntry(EntryNo: Integer; WorkerId: Text[100]; RetrySource: Text[50]): Boolean
     var
         MessageQueue: Record "WhatsApp Message Queue";
-        WhatsAppSetup: Record "WhatsApp Setup";
         WhatsAppMgmt: Codeunit "WhatsApp Mgmt";
         QueueState: Codeunit "WA Queue State Mgt";
         ComponentsText: Text;
@@ -18,7 +17,6 @@ codeunit 51112 "WA Queue Processor"
         if EntryNo = 0 then
             exit(false);
 
-        WhatsAppSetup.Get();
         if not QueueState.TryClaimForSend(EntryNo, WorkerId) then
             exit(false);
 
@@ -32,7 +30,7 @@ codeunit 51112 "WA Queue Processor"
         if not MessageQueue.Get(EntryNo) then
             exit(false);
 
-        if WhatsAppMgmt.SafeSendTemplateMessageIndividual(MessageQueue."Recipient Phone Number", MessageQueue."Template Name", MessageQueue."Language Code", ComponentsText, StatusText, WhatsAppMessageId) then begin
+        if WhatsAppMgmt.SendTemplateMessageIndividual(MessageQueue."Recipient Phone Number", MessageQueue."Template Name", MessageQueue."Language Code", ComponentsText, StatusText, WhatsAppMessageId) then begin
             QueueState.MarkSendSuccess(EntryNo, StatusText, WhatsAppMessageId);
             exit(true);
         end;
@@ -51,7 +49,7 @@ codeunit 51112 "WA Queue Processor"
         if not ShouldRetry then
             exit;
 
-        if not WhatsAppSetup.Get() then
+        if not WhatsAppSetup.GetDefault(WhatsAppSetup) then
             exit;
 
         if WhatsAppSetup."Dispatch Method" <> WhatsAppSetup."Dispatch Method"::"Task Scheduler" then

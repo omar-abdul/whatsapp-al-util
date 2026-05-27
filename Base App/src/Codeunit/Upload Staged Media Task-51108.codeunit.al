@@ -1,6 +1,5 @@
 namespace SarinAnalytics;
 
-
 codeunit 51108 "Upload Staged Media Task"
 {
     TableNo = "Wa Media Staging";
@@ -19,7 +18,6 @@ codeunit 51108 "Upload Staged Media Task"
         Dispatcher: Codeunit "WA Dispatcher";
         ErrorText: Text;
         ReadyToSend: Boolean;
-        Logger: Codeunit "Logger";
         UploadErrorText: Text;
         MediaMgt: Codeunit "WA Media Mgt";
         QueueState: Codeunit "WA Queue State Mgt";
@@ -36,41 +34,26 @@ codeunit 51108 "Upload Staged Media Task"
 
         MediaStaging.FileBlob.CreateInStream(InStr);
         if not WAMgmt.TryUploadFile(InStr, MediaStaging."File Extension", MediaStaging."Reference No.", MediaId, UploadErrorText) then
-            Error(
-                'Media upload failed for media staging %1: %2',
-                MediaStaging."Entry No.",
-                UploadErrorText);
-        if MediaId <> '' then begin
-            MediaStaging."Uploaded Media ID" := MediaId;
-            MediaStaging.Status := MediaStaging.Status::Completed;
-            MediaStaging.Modify(true);
-            Commit();
-        end;
+            Error('Media upload failed for media staging %1: %2', MediaStaging."Entry No.", UploadErrorText);
+
+        MediaStaging."Uploaded Media ID" := MediaId;
+        MediaStaging.Status := MediaStaging.Status::Completed;
+        MediaStaging.Modify(true);
 
         if not WAMsg.Get(MediaStaging."Queue Entry No.") then begin
             MediaStaging.Status := MediaStaging.Status::Failed;
             MediaStaging.Modify(true);
-            Logger.LogWithContext(StrSubstNo('Media staging failed to get WA message queue entry %1.', MediaStaging."Queue Entry No."), 'Error', 'Upload Staged Media Task.UploadMedia', 0, MediaStaging."Entry No.", MediaStaging."Reference No.");
-            Commit();
-            exit;
+            Error('WhatsApp message queue entry %1 was not found.', MediaStaging."Queue Entry No.");
         end;
 
         if not MediaMgt.ReplaceUploadedMediaInQueue(MediaStaging, MediaId, ReadyToSend, ErrorText) then begin
             MediaStaging.Status := MediaStaging.Status::Failed;
             MediaStaging.Modify(true);
             QueueState.MarkSendFailure(WAMsg."Entry No.", ErrorText);
-            Logger.LogWithContext(ErrorText, 'Error', 'Upload Staged Media Task.UploadMedia', WAMsg."Entry No.", MediaStaging."Entry No.", MediaStaging."Reference No.");
-            exit;
+            Error(ErrorText);
         end;
 
-        if ReadyToSend then
-            Logger.LogWithContext('No pending media uploads found. WA Message is ready to send.', 'Info', 'Upload Staged Media Task.UploadMedia', WAMsg."Entry No.", MediaStaging."Entry No.", MediaStaging."Reference No.");
-        Commit();
-
-
-        WASetup.Get();
-        if ReadyToSend and (WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler") then
+        if ReadyToSend and WASetup.GetDefault(WASetup) and (WASetup."Dispatch Method" = WASetup."Dispatch Method"::"Task Scheduler") then
             Dispatcher.ScheduleTask(WAMsg, 10000, 'MediaUpload-ReadyToSend');
-
     end;
 }

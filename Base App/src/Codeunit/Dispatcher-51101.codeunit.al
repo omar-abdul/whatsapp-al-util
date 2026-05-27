@@ -26,7 +26,7 @@ codeunit 51101 "WA Dispatcher"
         TotalAttempts := 0;
         MaxAttemptsPerRun := 200;
         WorkerId := 'Dispatcher-JobQueue';
-        WAsetup.Get();
+        WAsetup.GetDefault(WAsetup);
 
         // --- Stale Processing Recovery ---
         // If the dispatcher (or a task) crashed after claiming a record, the record
@@ -92,7 +92,7 @@ codeunit 51101 "WA Dispatcher"
         ScheduledCount: Integer;
     begin
         ScheduledCount := 0;
-        WAsetup.Get();
+        WAsetup.GetDefault(WAsetup);
         if WAsetup."Dispatch Method" <> WAsetup."Dispatch Method"::"Task Scheduler" then
             exit(ScheduledCount);
 

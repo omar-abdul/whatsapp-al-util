@@ -12,17 +12,17 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     procedure MarkSendSuccessAcceptedSetsSentAndStoresId()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateProcessingQueueEntry(Queue);
 
-        WhatsappMgmt.MarkSendSuccess(Queue."Entry No.", 'accepted', 'wamid.100');
+        QueueState.MarkSendSuccess(Queue."Entry No.", 'accepted', 'wamid.100');
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::Sent, Queue."Message Status", 'Expected Sent for accepted status.');
-        Assert.AreEqual('wamid.100', Queue."Whatsapp Message ID", 'Expected WhatsApp message id to be stored.');
+        Assert.AreEqual('wamid.100', Queue."WhatsApp Message ID", 'Expected WhatsApp message id to be stored.');
         Assert.AreEqual('', Queue."Processing Worker Id", 'Expected processing worker to be cleared on success.');
     end;
 
@@ -30,13 +30,13 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     procedure MarkSendSuccessHeldForQualitySetsOnHold()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateProcessingQueueEntry(Queue);
 
-        WhatsappMgmt.MarkSendSuccess(Queue."Entry No.", 'held_for_quality_assessment', 'wamid.101');
+        QueueState.MarkSendSuccess(Queue."Entry No.", 'held_for_quality_assessment', 'wamid.101');
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::"On Hold", Queue."Message Status", 'Expected On Hold for held_for_quality_assessment status.');
@@ -46,13 +46,13 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     procedure MarkSendSuccessUnknownStatusFallsBackToFailed()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateProcessingQueueEntry(Queue);
 
-        WhatsappMgmt.MarkSendSuccess(Queue."Entry No.", 'delivered', 'wamid.102');
+        QueueState.MarkSendSuccess(Queue."Entry No.", 'delivered', 'wamid.102');
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::Failed, Queue."Message Status", 'Expected unknown status text to map to Failed.');
@@ -62,13 +62,13 @@ codeunit 52104 "WA Tests - Mark Outcomes"
     procedure MarkSendFailureSetsFailedAndErrorMessage()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateProcessingQueueEntry(Queue);
 
-        WhatsappMgmt.MarkSendFailure(Queue."Entry No.", 'Service unavailable');
+        QueueState.MarkSendFailure(Queue."Entry No.", 'Service unavailable');
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::Failed, Queue."Message Status", 'Expected status Failed.');
@@ -78,17 +78,17 @@ codeunit 52104 "WA Tests - Mark Outcomes"
 
     local procedure Initialize()
     var
-        Queue: Record "Whatsapp Message Queue";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Queue.DeleteAll();
     end;
 
-    local procedure CreateProcessingQueueEntry(var Queue: Record "Whatsapp Message Queue")
+    local procedure CreateProcessingQueueEntry(var Queue: Record "WhatsApp Message Queue")
     var
         OutStr: OutStream;
     begin
         Queue.Init();
-        Queue."Reciepient Phone Number" := '971500444444';
+        Queue."Recipient Phone Number" := '971500444444';
         Queue."Template Name" := 'template';
         Queue."Language Code" := 'en';
         Queue.Components.CreateOutStream(OutStr, TextEncoding::UTF8);

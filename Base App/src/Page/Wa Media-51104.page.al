@@ -58,6 +58,7 @@ page 51104 "Wa Media"
     trigger OnAfterGetRecord()
     begin
         DaysRemaining := 30 - (Today() - Rec."Date Uploaded".Date());
-
+        if DaysRemaining < 0 then
+            DaysRemaining := 0;
     end;
 }

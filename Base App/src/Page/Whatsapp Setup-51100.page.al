@@ -85,7 +85,8 @@ page 51100 "WhatsApp Setup"
                 }
                 field("Retry Attempts"; Rec."Retry Attempts")
                 {
-                    Caption = 'Retry Attempts';
+                    Caption = 'Max Retries';
+                    ToolTip = 'Maximum number of retry attempts after a send or media upload failure.';
                 }
             }
         }

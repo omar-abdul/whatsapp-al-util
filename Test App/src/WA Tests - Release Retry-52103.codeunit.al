@@ -12,14 +12,14 @@ codeunit 52103 "WA Tests - Release Retry"
     procedure ReleaseClaimToPendingRetriesWhenWithinLimit()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize(3);
         CreateProcessingQueueEntry(Queue, 0);
 
         Assert.IsTrue(
-          WhatsappMgmt.ReleaseClaimToPending(Queue."Entry No.", 'temporary error', 15000),
+          QueueState.ReleaseClaimToPending(Queue."Entry No.", 'temporary error', 15000),
           'Expected release to pending to succeed within retry limit.');
 
         Queue.Get(Queue."Entry No.");
@@ -32,14 +32,14 @@ codeunit 52103 "WA Tests - Release Retry"
     procedure ReleaseClaimToPendingFailsWhenRetryLimitExceeded()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize(0);
         CreateProcessingQueueEntry(Queue, 0);
 
         Assert.IsFalse(
-          WhatsappMgmt.ReleaseClaimToPending(Queue."Entry No.", 'fatal error', 10000),
+          QueueState.ReleaseClaimToPending(Queue."Entry No.", 'fatal error', 10000),
           'Expected release to return false when retry limit is exceeded.');
 
         Queue.Get(Queue."Entry No.");
@@ -51,19 +51,19 @@ codeunit 52103 "WA Tests - Release Retry"
     procedure ReleaseClaimToPendingReturnsFalseWhenEntryNotProcessing()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize(3);
         CreatePendingQueueEntry(Queue);
 
-        Assert.IsFalse(WhatsappMgmt.ReleaseClaimToPending(Queue."Entry No.", 'error', 10000), 'Expected false when entry is not in Processing status.');
+        Assert.IsFalse(QueueState.ReleaseClaimToPending(Queue."Entry No.", 'error', 10000), 'Expected false when entry is not in Processing status.');
     end;
 
     local procedure Initialize(RetryAttempts: Integer)
     var
-        Queue: Record "Whatsapp Message Queue";
-        Setup: Record "Whatsapp Setup";
+        Queue: Record "WhatsApp Message Queue";
+        Setup: Record "WhatsApp Setup";
     begin
         Queue.DeleteAll();
         Setup.DeleteAll();
@@ -73,12 +73,12 @@ codeunit 52103 "WA Tests - Release Retry"
         Setup.Modify(true);
     end;
 
-    local procedure CreateProcessingQueueEntry(var Queue: Record "Whatsapp Message Queue"; RetryCount: Integer)
+    local procedure CreateProcessingQueueEntry(var Queue: Record "WhatsApp Message Queue"; RetryCount: Integer)
     var
         OutStr: OutStream;
     begin
         Queue.Init();
-        Queue."Reciepient Phone Number" := '971500222222';
+        Queue."Recipient Phone Number" := '971500222222';
         Queue."Template Name" := 'template';
         Queue."Language Code" := 'en';
         Queue.Components.CreateOutStream(OutStr, TextEncoding::UTF8);
@@ -91,12 +91,12 @@ codeunit 52103 "WA Tests - Release Retry"
         Queue.Insert(true);
     end;
 
-    local procedure CreatePendingQueueEntry(var Queue: Record "Whatsapp Message Queue")
+    local procedure CreatePendingQueueEntry(var Queue: Record "WhatsApp Message Queue")
     var
         OutStr: OutStream;
     begin
         Queue.Init();
-        Queue."Reciepient Phone Number" := '971500333333';
+        Queue."Recipient Phone Number" := '971500333333';
         Queue."Template Name" := 'template';
         Queue."Language Code" := 'en';
         Queue.Components.CreateOutStream(OutStr, TextEncoding::UTF8);

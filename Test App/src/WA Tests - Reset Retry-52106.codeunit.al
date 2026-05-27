@@ -12,8 +12,8 @@ codeunit 52106 "WA Tests - Reset Retry"
     procedure ResetMessageForRetryResetsFailedMessage()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Failed);
@@ -22,7 +22,7 @@ codeunit 52106 "WA Tests - Reset Retry"
         Queue."Last Error At" := CurrentDateTime();
         Queue.Modify(true);
 
-        WhatsappMgmt.ResetMessageForRetry(Queue);
+        QueueState.ResetMessageForRetry(Queue);
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::Pending, Queue."Message Status", 'Expected message to reset to Pending.');
@@ -35,13 +35,13 @@ codeunit 52106 "WA Tests - Reset Retry"
     procedure ResetMessageForRetryResetsOnHoldMessage()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::"On Hold");
 
-        WhatsappMgmt.ResetMessageForRetry(Queue);
+        QueueState.ResetMessageForRetry(Queue);
 
         Queue.Get(Queue."Entry No.");
         Assert.AreEqual(Queue."Message Status"::Pending, Queue."Message Status", 'Expected On Hold message to be reset to Pending.');
@@ -51,15 +51,15 @@ codeunit 52106 "WA Tests - Reset Retry"
     procedure ResetMessageForRetryErrorsForProcessingMessage()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Processing);
         Queue."Processing Worker Id" := 'Worker-A';
         Queue.Modify(true);
 
-        asserterror WhatsappMgmt.ResetMessageForRetry(Queue);
+        asserterror QueueState.ResetMessageForRetry(Queue);
         Assert.AreNotEqual('', GetLastErrorText(), 'Expected error text for Processing status.');
     end;
 
@@ -67,13 +67,13 @@ codeunit 52106 "WA Tests - Reset Retry"
     procedure ResetMessageForRetryErrorsForPendingMessage()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         CreateQueueEntry(Queue, Queue."Message Status"::Pending);
 
-        asserterror WhatsappMgmt.ResetMessageForRetry(Queue);
+        asserterror QueueState.ResetMessageForRetry(Queue);
         Assert.AreNotEqual('', GetLastErrorText(), 'Expected error text for Pending status.');
     end;
 
@@ -81,30 +81,30 @@ codeunit 52106 "WA Tests - Reset Retry"
     procedure ResetMessageForRetryErrorsForMissingEntry()
     var
         Assert: Codeunit "Assert";
-        WhatsappMgmt: Codeunit "Whatsapp Mgmt";
-        Queue: Record "Whatsapp Message Queue";
+        QueueState: Codeunit "WA Queue State Mgt";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Initialize();
         Queue.Init();
         Queue."Entry No." := 999999;
 
-        asserterror WhatsappMgmt.ResetMessageForRetry(Queue);
+        asserterror QueueState.ResetMessageForRetry(Queue);
         Assert.AreNotEqual('', GetLastErrorText(), 'Expected error text for missing entry.');
     end;
 
     local procedure Initialize()
     var
-        Queue: Record "Whatsapp Message Queue";
+        Queue: Record "WhatsApp Message Queue";
     begin
         Queue.DeleteAll();
     end;
 
-    local procedure CreateQueueEntry(var Queue: Record "Whatsapp Message Queue"; Status: Enum "Message Status Type")
+    local procedure CreateQueueEntry(var Queue: Record "WhatsApp Message Queue"; Status: Enum "Message Status Type")
     var
         OutStr: OutStream;
     begin
         Queue.Init();
-        Queue."Reciepient Phone Number" := '971500777777';
+        Queue."Recipient Phone Number" := '971500777777';
         Queue."Template Name" := 'template';
         Queue."Language Code" := 'en';
         Queue.Components.CreateOutStream(OutStr, TextEncoding::UTF8);
