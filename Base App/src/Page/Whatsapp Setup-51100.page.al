@@ -111,7 +111,17 @@ page 51100 "WhatsApp Setup"
                     Message('WhatsApp API key has been cleared.');
                 end;
             }
+
+
         }
+        area(Promoted)
+        {
+            actionref(ClearApiKeyActionRef; ClearApiKey)
+            {
+            }
+        }
+
+
     }
 
 
