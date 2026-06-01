@@ -4,6 +4,17 @@ using System.Utilities;
 
 codeunit 51100 "WhatsApp Mgmt"
 {
+    /// <summary>
+    /// Queues a WhatsApp template message without media in the WhatsApp message queue.
+    /// </summary>
+    /// <param name="Recipient">The recipient phone number.</param>
+    /// <param name="TemplateName">The name of the WhatsApp template.</param>
+    /// <param name="LanguageCode">The language code of the template.</param>
+    /// <param name="Components">JSON components containing template parameter values.</param>
+    /// <param name="ReferenceNo">A reference number to link the message to a specific source document.</param>
+    /// <param name="ReferenceType">A text description or identifier of the source document type.</param>
+    /// <param name="TableNo">The ID of the source table linked to the message.</param>
+    /// <returns>True if the message was successfully queued, otherwise false.</returns>
     procedure QueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer): Boolean
     var
         StagedMediaRecIds: List of [RecordId];
@@ -11,6 +22,19 @@ codeunit 51100 "WhatsApp Mgmt"
         exit(QueueTemplateMessage(Recipient, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo, false, StagedMediaRecIds));
     end;
 
+    /// <summary>
+    /// Queues a WhatsApp template message with a single staged media file in the WhatsApp message queue.
+    /// </summary>
+    /// <param name="Recipient">The recipient phone number.</param>
+    /// <param name="TemplateName">The name of the WhatsApp template.</param>
+    /// <param name="LanguageCode">The language code of the template.</param>
+    /// <param name="Components">JSON components containing template parameter values.</param>
+    /// <param name="ReferenceNo">A reference number to link the message to a specific source document.</param>
+    /// <param name="ReferenceType">A text description or identifier of the source document type.</param>
+    /// <param name="TableNo">The ID of the source table linked to the message.</param>
+    /// <param name="withMedia">Indicates whether a media file is attached to this message.</param>
+    /// <param name="StagedMediaRecId">The RecordId of the staged media file.</param>
+    /// <returns>True if the message was successfully queued, otherwise false.</returns>
     procedure QueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecId: RecordId): Boolean
     var
         StagedMediaRecIds: List of [RecordId];
@@ -20,6 +44,19 @@ codeunit 51100 "WhatsApp Mgmt"
         exit(QueueTemplateMessage(Recipient, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo, WithMedia, StagedMediaRecIds));
     end;
 
+    /// <summary>
+    /// Queues a WhatsApp template message with multiple staged media files in the WhatsApp message queue.
+    /// </summary>
+    /// <param name="Recipient">The recipient phone number.</param>
+    /// <param name="TemplateName">The name of the WhatsApp template.</param>
+    /// <param name="LanguageCode">The language code of the template.</param>
+    /// <param name="Components">JSON components containing template parameter values.</param>
+    /// <param name="ReferenceNo">A reference number to link the message to a specific source document.</param>
+    /// <param name="ReferenceType">A text description or identifier of the source document type.</param>
+    /// <param name="TableNo">The ID of the source table linked to the message.</param>
+    /// <param name="withMedia">Indicates whether media files are attached to this message.</param>
+    /// <param name="StagedMediaRecIds">A list of RecordIds representing multiple staged media files to attach.</param>
+    /// <returns>True if the message was successfully queued, otherwise false.</returns>
     procedure QueueTemplateMessage(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; withMedia: Boolean; StagedMediaRecIds: List of [RecordId]): Boolean
     var
         ErrorText: Text;
@@ -104,6 +141,16 @@ codeunit 51100 "WhatsApp Mgmt"
             Dispatcher.ScheduleTask(WAmsg, 10000, 'Mgmt.Send');
     end;
 
+    /// <summary>
+    /// Sends a WhatsApp template message immediately and individually (bypassing the queue).
+    /// </summary>
+    /// <param name="Recipient">The recipient phone number.</param>
+    /// <param name="TemplateName">The name of the WhatsApp template.</param>
+    /// <param name="LanguageCode">The language code of the template.</param>
+    /// <param name="Components">JSON components containing template parameter values.</param>
+    /// <param name="StatusResponse">Outputs the status of the message if successful, or error details if unsuccessful.</param>
+    /// <param name="WAId">Outputs the generated WhatsApp Message ID if successful.</param>
+    /// <returns>True if the send operation succeeded and response was parsed correctly, otherwise false.</returns>
     procedure SendTemplateMessageIndividual(Recipient: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; var StatusResponse: Text; var WAId: Text): Boolean
     var
         ResponseMessage: Text;
@@ -180,6 +227,10 @@ codeunit 51100 "WhatsApp Mgmt"
         exit(true);
     end;
 
+    /// <summary>
+    /// Syncs WhatsApp message templates from the WhatsApp Business platform to local database.
+    /// </summary>
+    /// <returns>True if synchronization succeeded without error, otherwise false.</returns>
     procedure SyncTemplates(): boolean
     var
         ErrorText: Text;
@@ -257,6 +308,15 @@ codeunit 51100 "WhatsApp Mgmt"
         Logger.LogWithContext('Templates synced: ' + Format(Templates.Count()), 'Info', 'WhatsApp Mgmt.SyncTemplates', 0, 0, '');
     end;
 
+    /// <summary>
+    /// Attempts to immediately upload a file stream to WhatsApp media server and registers it in Wa Media.
+    /// </summary>
+    /// <param name="FileInstream">The stream containing the media file to upload.</param>
+    /// <param name="Ext">The file extension / media type.</param>
+    /// <param name="ReferenceNo">The reference number connected with the uploaded media.</param>
+    /// <param name="MediaId">Outputs the unique media ID returned by WhatsApp upon success.</param>
+    /// <param name="ErrorText">Outputs the error message if upload fails.</param>
+    /// <returns>True if upload succeeded, otherwise false.</returns>
     procedure TryUploadFile(FileInstream: InStream; Ext: Text; ReferenceNo: Code[30]; var MediaId: Text; var ErrorText: Text): Boolean
     begin
         Clear(MediaId);
@@ -302,6 +362,11 @@ codeunit 51100 "WhatsApp Mgmt"
         WAMedia.Insert(true);
     end;
 
+    /// <summary>
+    /// Downloads media from the WhatsApp server using the media ID and initiates a client-side file download.
+    /// </summary>
+    /// <param name="MediaId">The ID of the media on the WhatsApp server.</param>
+    /// <param name="MediaType">The file extension or type to be appended to the downloaded file.</param>
     procedure DownloadMedia(MediaId: Text; MediaType: Text)
     var
         ErrorMessage: Text;
@@ -338,50 +403,46 @@ codeunit 51100 "WhatsApp Mgmt"
         DownloadFromStream(FileInStream, 'Download WhatsApp Media', '', '', FileName);
     end;
 
-    procedure StageMedia(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId
-    var
-        StagedMediaRecId: RecordId;
-        ErrorText: Text;
-    begin
-        if TryStageMedia(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId, ErrorText) then
-            exit(StagedMediaRecId);
+    // procedure StageMedia(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text): RecordId
+    // var
+    //     StagedMediaRecId: RecordId;
+    //     ErrorText: Text;
+    // begin
+    //     if TryStageMedia(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId, ErrorText) then
+    //         exit(StagedMediaRecId);
 
-        exit(StagedMediaRecId);
-    end;
+    //     exit(StagedMediaRecId);
+    // end;
 
+    /// <summary>
+    /// Validates conditions and saves media file into database staging before actual queue delivery and upload task run.
+    /// </summary>
+    /// <param name="Placeholder">The placeholder text identifying this media file inside the message body. Generates random placeholder if empty.</param>
+    /// <param name="FileInstream">The stream containing the media file to stage.</param>
+    /// <param name="ReferenceNo">The reference number connected with the staged media.</param>
+    /// <param name="FileExt">The media file extension.</param>
+    /// <param name="StagedMediaRecId">Outputs the RecordId of the newly created media staging entry.</param>
+    /// <param name="ErrorText">Outputs error reason if staging fails.</param>
+    /// <returns>True if the file was correctly staged, code returns false if invalid input parameters.</returns>
     procedure TryStageMedia(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId; var ErrorText: Text): Boolean
-    begin
-        Clear(StagedMediaRecId);
-        Clear(ErrorText);
-        ClearLastError();
-
-        if TryStageMediaInternal(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId) then
-            exit(true);
-
-        ErrorText := GetLastErrorText();
-        if ErrorText = '' then
-            ErrorText := 'Media staging failed.';
-        Logger.LogWithContext(ErrorText, 'Error', 'WhatsApp Mgmt.TryStageMedia', 0, 0, ReferenceNo);
-        exit(false);
-    end;
-
-    [TryFunction]
-    local procedure TryStageMediaInternal(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId)
     var
         WaMediaStaging: Record "Wa Media Staging";
         OutStream: OutStream;
     begin
+        Clear(StagedMediaRecId);
+        Clear(ErrorText);
+        ClearLastError();
         if Placeholder = '' then
             Placeholder := GenerateRandomPlaceholder();
 
         if ReferenceNo = '' then
-            Error('Reference No. is required when staging WhatsApp media.');
+            ErrorText := 'Reference No. is required when staging WhatsApp media.';
 
         if FileExt = '' then
-            Error('File Extension is required when staging WhatsApp media.');
+            ErrorText := 'File Extension is required when staging WhatsApp media.';
 
         if FileInstream.EOS() then
-            Error('File stream is empty when staging WhatsApp media.');
+            ErrorText := 'File stream is empty when staging WhatsApp media.';
 
         WaMediaStaging.Init();
         WaMediaStaging.Placeholder := Placeholder;
@@ -391,11 +452,54 @@ codeunit 51100 "WhatsApp Mgmt"
         WaMediaStaging."Reference No." := ReferenceNo;
         WaMediaStaging."File Extension" := FileExt;
         WaMediaStaging."Upload Retry Count" := 0;
-        WaMediaStaging.Insert(true);
-
+        if not WaMediaStaging.Insert(true) then begin
+            ErrorText := 'Failed to insert staged media record.';
+            exit(false);
+        end;
+        if ErrorText = '' then begin
+            ErrorText := 'Media staging failed.';
+            Logger.LogWithContext(ErrorText, 'Error', 'WhatsApp Mgmt.TryStageMedia', 0, 0, ReferenceNo);
+            exit(false);
+        end;
         StagedMediaRecId := WaMediaStaging.RecordId;
+        exit(true);
     end;
 
+    // [TryFunction]
+    // local procedure TryStageMediaInternal(var Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId)
+    // var
+    //     WaMediaStaging: Record "Wa Media Staging";
+    //     OutStream: OutStream;
+    // begin
+    //     if Placeholder = '' then
+    //         Placeholder := GenerateRandomPlaceholder();
+
+    //     if ReferenceNo = '' then
+    //         Error('Reference No. is required when staging WhatsApp media.');
+
+    //     if FileExt = '' then
+    //         Error('File Extension is required when staging WhatsApp media.');
+
+    //     if FileInstream.EOS() then
+    //         Error('File stream is empty when staging WhatsApp media.');
+
+    //     WaMediaStaging.Init();
+    //     WaMediaStaging.Placeholder := Placeholder;
+    //     WaMediaStaging.FileBlob.CreateOutStream(OutStream);
+    //     CopyStream(OutStream, FileInstream);
+    //     WaMediaStaging.Status := WaMediaStaging.Status::Pending;
+    //     WaMediaStaging."Reference No." := ReferenceNo;
+    //     WaMediaStaging."File Extension" := FileExt;
+    //     WaMediaStaging."Upload Retry Count" := 0;
+    //     WaMediaStaging.Insert(true);
+
+    //     StagedMediaRecId := WaMediaStaging.RecordId;
+    // end;
+
+    /// <summary>
+    /// Generates a unique secure placeholder text used to represent media attachment within a queued message.
+    /// </summary>
+    /// <returns>A unique random placeholder text.</returns>
     procedure GenerateRandomPlaceholder(): Text
     var
         RandomToken: Text;
