@@ -116,6 +116,19 @@ page 51102 "WhatsApp Message Queue"
                     QueueState.ResetMessageForRetry(Rec);
                 end;
             }
+            action("Cancel")
+            {
+                ApplicationArea = All;
+                Caption = 'Cancel';
+                ToolTip = 'Cancels the queue.';
+
+                trigger OnAction()
+                var
+                    QueueState: Codeunit "WA Queue State Mgt";
+                begin
+                    QueueState.MarkSendFailure(Rec."Entry No.", 'Cancelled By User');
+                end;
+            }
         }
     }
 }

@@ -77,13 +77,45 @@ page 51105 "Wa Staging Media List"
                 trigger OnAction()
                 var
                     MediaStaging: Record "Wa Media Staging";
+                    DelayMs: Integer;
                 begin
+                    DelayMs := 0;
                     CurrPage.SetSelectionFilter(MediaStaging);
                     if MediaStaging.FindSet() then
                         repeat
                             if MediaStaging.Status = MediaStaging.Status::Pending then
-                                Codeunit.Run(Codeunit::"Upload Staged Media Task", MediaStaging);
+                                TaskScheduler.CreateTask(Codeunit::"Upload Staged Media Task", Codeunit::"Upload Staged Media Task Err", True, CompanyName, CurrentDateTime + DelayMs, MediaStaging.RecordId);
+                            DelayMs += 500;
                         until MediaStaging.Next() = 0;
+
+                    CurrPage.Update(false);
+                end;
+            }
+
+            action(Cancel)
+            {
+                ApplicationArea = All;
+                Caption = 'Cancel';
+                Image = Attach;
+                ToolTip = 'Cancels upload';
+
+                trigger OnAction()
+                var
+                    MediaStaging: Record "Wa Media Staging";
+                    QueueState: Codeunit "WA Queue State Mgt";
+                begin
+                    CurrPage.SetSelectionFilter(MediaStaging);
+                    if MediaStaging.FindSet() then
+                        repeat
+                            if MediaStaging.Status = MediaStaging.Status::Pending then begin
+                                MediaStaging.Status := MediaStaging.Status::Failed;
+                                MediaStaging.Modify(true);
+
+                                if MediaStaging."Queue Entry No." <> 0 then
+                                    QueueState.MarkSendFailure(MediaStaging."Queue Entry No.", 'Upload cancelled by User');
+                            end;
+                        until MediaStaging.Next() = 0;
+
 
                     CurrPage.Update(false);
                 end;

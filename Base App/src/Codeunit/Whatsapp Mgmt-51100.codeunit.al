@@ -167,6 +167,23 @@ codeunit 51100 "WhatsApp Mgmt"
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
         URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + PhoneNumberID + '/messages';
         WhatsAppSetup.GetApiKey(ApiKey);
+        if Recipient = '' then begin
+
+            StatusResponse := 'Reciepnt is required';
+            exit(false);
+        end
+        else if TemplateName = '' then begin
+
+            StatusResponse := 'TEmplate name is requrired';
+            exit(false);
+        end
+        else if LanguageCode = '' then begin
+
+            StatusResponse := 'Language code required';
+            exit(false);
+        end;
+
+
 
         if (Recipient = '') or (TemplateName = '') or (LanguageCode = '') then begin
             StatusResponse := 'Recipient, TemplateName and LanguageCode are required';
@@ -185,7 +202,8 @@ codeunit 51100 "WhatsApp Mgmt"
         exit(false);
     end;
 
-    local procedure TryParseSendResponse(ResponseMessage: Text; var StatusResponse: Text; var WAId: Text; var ErrorMessage: Text): Boolean
+    [TryFunction]
+    local procedure TryParseSendResponse(ResponseMessage: Text; var StatusResponse: Text; var WAId: Text; var ErrorMessage: Text)
     var
         JsonObj: JsonObject;
         MessagesTok: JsonToken;
@@ -199,32 +217,32 @@ codeunit 51100 "WhatsApp Mgmt"
 
         if not JsonObj.ReadFrom(ResponseMessage) then begin
             ErrorMessage := 'Invalid WhatsApp send response JSON.';
-            exit(false);
+            Error(ErrorMessage)
         end;
 
         if not JsonObj.Get('messages', MessagesTok) or not MessagesTok.IsArray() then begin
             ErrorMessage := 'WhatsApp send response did not include a messages array.';
-            exit(false);
+            Error(ErrorMessage)
         end;
 
         if not MessagesTok.AsArray().Get(0, MessageTok) or not MessageTok.IsObject() then begin
             ErrorMessage := 'WhatsApp send response messages array was empty.';
-            exit(false);
+            Error(ErrorMessage)
         end;
 
         if not MessageTok.AsObject().Get('message_status', StatusTok) then begin
             ErrorMessage := 'WhatsApp send response did not include message_status.';
-            exit(false);
+            Error(ErrorMessage)
         end;
 
         if not MessageTok.AsObject().Get('id', IdTok) then begin
             ErrorMessage := 'WhatsApp send response did not include id.';
-            exit(false);
+            Error(ErrorMessage)
         end;
 
         StatusResponse := StatusTok.AsValue().AsText();
         WAId := IdTok.AsValue().AsText();
-        exit(true);
+        exit;
     end;
 
     /// <summary>
@@ -454,13 +472,10 @@ codeunit 51100 "WhatsApp Mgmt"
         WaMediaStaging."Upload Retry Count" := 0;
         if not WaMediaStaging.Insert(true) then begin
             ErrorText := 'Failed to insert staged media record.';
-            exit(false);
-        end;
-        if ErrorText = '' then begin
-            ErrorText := 'Media staging failed.';
             Logger.LogWithContext(ErrorText, 'Error', 'WhatsApp Mgmt.TryStageMedia', 0, 0, ReferenceNo);
             exit(false);
         end;
+
         StagedMediaRecId := WaMediaStaging.RecordId;
         exit(true);
     end;

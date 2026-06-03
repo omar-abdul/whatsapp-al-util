@@ -164,7 +164,7 @@ codeunit 51111 "WA Queue State Mgt"
 
         ScheduledStamp := CurrentStamp + DelayMs;
         if (MessageQueue."Scheduled At" <> 0DT) and (MessageQueue."Scheduled At" > CurrentStamp) then
-            exit(false);
+            exit(false);//TODO Make sure that current stamp and pending is not mismatched
 
         MessageQueue."Scheduled At" := ScheduledStamp;
         MessageQueue."Next Attempt At" := ScheduledStamp;
