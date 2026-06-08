@@ -580,6 +580,28 @@ codeunit 51100 "WhatsApp Mgmt"
         end;
     end;
 
+
+    //Obsolete procedure, will be removed in future versions. Use TryStageMedia instead.
+    [obsolete('This procedure is obsoleted, use TryStageMedia instead.', '1.0')]
+    procedure TryUploadMediaStaging(Placeholder: Text; FileInstream: Instream; ReferenceNo: Code[30]; FileExt: Text; var StagedMediaRecId: RecordId; var ErrorText: Text): Boolean
+    begin
+
+        exit(TryStageMedia(Placeholder, FileInstream, ReferenceNo, FileExt, StagedMediaRecId, ErrorText));
+    end;
+
+    //Obsolete procedure, will be removed in future versions. Use QueueTemplateMessage with media parameters instead.
+    [obsolete('This procedure is obsoleted, use QueueTemplateMessage instead.', '1.0')]
+    procedure InsertMessageQueue(PhoneNumber: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer; WithMedia: Boolean; StagedMediaRecId: RecordId)
+    begin
+        QueueTemplateMessage(PhoneNumber, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo, WithMedia, StagedMediaRecId);
+    end;
+    //Obsolete procedure, will be removed in future versions. Use QueueTemplateMessage.
+    [obsolete('This procedure is obsoleted, use QueueTemplateMessage instead.', '1.0')]
+    procedure InsertMessageQueue(PhoneNumber: Text; TemplateName: Text; LanguageCode: Code[10]; Components: Text; ReferenceNo: Code[30]; ReferenceType: Text[50]; TableNo: Integer)
+    begin
+        QueueTemplateMessage(PhoneNumber, TemplateName, LanguageCode, Components, ReferenceNo, ReferenceType, TableNo)
+    end;
+
     var
         WhatsAppService: Codeunit "WhatsApp Service";
         WhatsAppSetup: Record "WhatsApp Setup";
