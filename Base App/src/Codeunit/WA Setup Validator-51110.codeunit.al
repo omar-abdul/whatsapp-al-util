@@ -46,8 +46,7 @@ codeunit 51110 "WA Setup Validator"
         if WhatsAppSetup."API URL" = '' then
             Error('WhatsApp API URL must be configured.');
 
-        if WhatsAppSetup."API Version" = '' then
-            Error('WhatsApp API Version must be configured.');
+
 
         if WhatsAppSetup."Retry Attempts" < 0 then
             Error('WhatsApp Retry Attempts cannot be negative.');

@@ -40,7 +40,8 @@
   },
   "enums": {
     "51100": "WhatsApp Source Type",
-    "51101": "Message Status Type"
+    "51101": "Message Status Type",
+    "51102": "Wa Version"
   },
   "enumextensions": {},
   "queries": {},

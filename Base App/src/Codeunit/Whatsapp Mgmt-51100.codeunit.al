@@ -165,7 +165,7 @@ codeunit 51100 "WhatsApp Mgmt"
         SetupValidator.EnsureCanSendMessage();
         WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
-        URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + PhoneNumberID + '/messages';
+        URL := WhatsAppSetup."API URL" + '/' + Format(WhatsAppSetup."API Version") + '/' + PhoneNumberID + '/messages';
         WhatsAppSetup.GetApiKey(ApiKey);
         if Recipient = '' then begin
 
@@ -281,7 +281,7 @@ codeunit 51100 "WhatsApp Mgmt"
         WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetWhatsAppBusinessID(WABusinessId);
 
-        URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + WABusinessId +
+        URL := WhatsAppSetup."API URL" + '/' + Format(WhatsAppSetup."API Version") + '/' + WABusinessId +
             '/message_templates?fields=id,name,language,category,status,parameter_format&limit=100';
         WhatsAppSetup.GetApiKey(ApiKey);
 
@@ -366,7 +366,7 @@ codeunit 51100 "WhatsApp Mgmt"
         SetupValidator.EnsureCanUploadMedia();
         WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
-        URL := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + PhoneNumberID + '/media';
+        URL := WhatsAppSetup."API URL" + '/' + Format(WhatsAppSetup."API Version") + '/' + PhoneNumberID + '/media';
         WhatsAppSetup.GetApiKey(ApiKey);
 
         if not WhatsAppService.UploadFileImp(FileInstream, ApiKey, URL, Ext, MediaId, ErrorMessage) then
@@ -405,7 +405,7 @@ codeunit 51100 "WhatsApp Mgmt"
         WhatsAppSetup.GetDefaultOrError(WhatsAppSetup);
         WhatsAppSetup.GetPhoneNumberID(PhoneNumberID);
         WhatsAppSetup.GetApiKey(ApiKey);
-        MetadataUrl := WhatsAppSetup."API URL" + '/' + WhatsAppSetup."API Version" + '/' + MediaId + '?phone_number_id=' + PhoneNumberID;
+        MetadataUrl := WhatsAppSetup."API URL" + '/' + Format(WhatsAppSetup."API Version") + '/' + MediaId + '?phone_number_id=' + PhoneNumberID;
 
         if not WhatsAppService.GetMediaDownloadUrl(MetadataUrl, ApiKey, DownloadUrl, MimeType, ErrorMessage) then
             Error(ErrorMessage);

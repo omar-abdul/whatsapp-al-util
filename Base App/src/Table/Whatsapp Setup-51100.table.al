@@ -36,10 +36,10 @@ table 51100 "WhatsApp Setup"
             OptionCaption = 'Task Scheduler,Job Queue';
 
         }
-        field(5; "API Version"; Text[10])
+        field(5; "API Version"; Enum "Wa Version")
         {
             Caption = 'API Version';
-            InitValue = 'v25.0';
+            InitValue = "v25.0";
         }
         field(6; "Retry Attempts"; Integer)
         {
@@ -69,7 +69,8 @@ table 51100 "WhatsApp Setup"
     internal procedure SetApiKey(ApiKey: SecretText)
     begin
         IsolatedStorage.SetEncrypted(ApiKey_Lbl, ApiKey, DataScope_Module::Module);
-
+       
+        
     end;
 
     internal procedure ClearApiKey()
