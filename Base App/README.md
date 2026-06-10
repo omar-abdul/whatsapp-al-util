@@ -1,347 +1,235 @@
 # WhatsApp Util (Base App) for Business Central
 
-Reusable AL utility app for WhatsApp integration in Microsoft Dynamics 365 Business Central.
+A reusable platform-layer AL extension for Microsoft Dynamics 365 Business Central to orchestrate, stage, queue, and deliver WhatsApp notifications via the official Meta Graph API.
 
-This app is intended as a **platform layer**:
-- queue + retry orchestration
-- template send abstraction
-- media upload + staged media replacement
-- operational pages for setup/monitoring
-
-Business-specific rules (which document, which template, who receives, report IDs, etc.) should live in a separate implementation app.
+This app is designed as a **pure utility platform**. It does not contain any business-specific logic, hardcoded template maps, or document events. It acts as the pipeline engine; you implement your own business rules, event triggers, and PDF report generation in a separate implementing extension.
 
 ---
 
-## 1) What this app provides
+## 1) Core Architecture & Capabilities
 
-### Core capabilities
-- Queue template messages into `WhatsApp Message Queue`
-- Send through Meta Graph API (template messages)
-- Retry with backoff and error tracking
-- Two dispatch modes:
-  - **Job Queue** (recommended for scale)
-  - **Task Scheduler**
-- Stage media in `Wa Media Staging` and replace placeholder in queue payload after upload
-- Sync WhatsApp templates from API
-- Download uploaded media by media id
-- Log operational events in `WhatsApp Log`
+Instead of executing direct HTTP calls during sensitive Business Central transaction postings, this utility implements an asynchronous queuing database pattern to avoid performance bottlenecks:
 
-### Main integration surface
-- `codeunit 51100 "WhatsApp Mgmt"`
+```
+[Your Implementing App] 
+     │
+     ├── 1. Generates File Stream or Payload parameters
+     ├── 2. Stages Media ────► [Wa Media Staging] (Temporary Blob Container)
+     └── 3. Queues ──────────► [WhatsApp Message Queue] (Stage: Incomplete)
+                                    │
+                                    ├─── 4. Base App Worker processes Media Staging
+                                    ├─── 5. Uploads to Meta, acquires Media ID 
+                                    ├─── 6. Swaps placeholders & marks Ready
+                                    ▼
+                             [Pending Message Execution]
+                                    │
+                                    └─── 7. Dispatcher schedules & sends to Meta API
+```
 
----
-
-## 2) Object map
-
-## Codeunits
-- `51100 WhatsApp Mgmt` – public APIs used by other extensions
-- `51101 WA Dispatcher` – batch dispatcher / scheduling helpers
-- `51102 Logger` – writes `WhatsApp Log`
-- `51103 WhatsApp Service` – HTTP/API layer
-- `51104 Send Taskscheduler` – single-record send worker
-- `51105 Send Taskscheduler Err` – scheduler error callback
-- `51106 Installation Event` – install bootstrap + recurring jobs
-- `51107 Media Cleanup` – retention cleanup
-- `51108 Upload Staged Media Task` – upload staged media + payload replacement
-- `51109 Upload Staged Media Task Err` – staged upload error callback
-- `51110 WA Setup Validator` – setup preflight checks before API calls
-- `51111 WA Queue State Mgt` – queue state transitions and retry/backoff policy
-- `51112 WA Queue Processor` – shared single-message processing used by dispatchers
-- `51113 WA Media Mgt` – staged media payload replacement and readiness checks
-
-## Tables
-- `51100 WhatsApp Setup`
-- `51101 WhatsApp Message Queue`
-- `51102 WhatsApp Log`
-- `51103 WhatsApp Templates`
-- `51104 Wa Media`
-- `51105 Wa Media Staging`
-
-## Pages
-- `51100 WhatsApp Setup`
-- `51101 WhatsApp Templates`
-- `51102 WhatsApp Message Queue`
-- `51103 WhatsApp Logs`
-- `51104 Wa Media`
-- `51105 Wa Staging Media List`
-
-## Permission set
-- `51100 Wa Admin`
+### Supported Features
+* **Double-Stage Queuing**: Isolates Business Central table locks from web-service latency.
+* **Staged Media Pipeline**: Generates random placeholder tokens, stores media blobs temporarily, handles chunked background uploads, and updates payload references automatically.
+* **Dispatch Routing**: Supports running deliveries via the standard **Job Queue** or instant background **Task Scheduler** workers.
+* **Automatic Template Sync**: Downloads configured, approved multilingual templates directly from Meta's backend down to your Business Central database with a single action.
+* **Failsafe Tracking**: Implements automatic exponential backoff retry policies, lock-prevention claiming, and operational logging.
 
 ---
 
-## 3) Setup
+## 2) Integration Guide
 
-Open **WhatsApp Setup** and configure:
-- API URL
-- API Version
-- Phone Number ID
-- WhatsApp Business ID
-- API Key
-- Dispatch Method (`Job Queue` or `Task Scheduler`)
-- Retry Attempts
+To consume this engine, add a dependency pointing to this App's `app.json` properties in your implementing project's `app.json` file. All public integration surfaces are exposed via **`codeunit 51100 "WhatsApp Mgmt"`**.
 
-### Install behavior
-On install per company:
-- Ensures recurring **Media Cleanup** job queue exists
-- Ensures/updates **WA Dispatcher** job queue according to dispatch mode
+Below are the key scenarios and patterns for utilizing the base app engine.
 
----
+### Scenario A: Sending a Text-Only Message via the Queue (Recommended)
 
-## 4) Dispatch model
-
-### Job Queue mode (recommended)
-- Messages are processed in batches by `WA Dispatcher`
-- Better for high throughput / bulk posting scenarios
-
-### Task Scheduler mode
-- Messages are scheduled as tasks (single-record worker)
-- Useful for smaller workloads or explicit scheduling behavior
-
----
-
-## 5) Public API usage (`WhatsApp Mgmt`)
-
-## 5.1 Queue message (no media)
+Insert a message into the queue to let the platform handle the async dispatching, scheduling, and error-retry mechanics.
 
 ```al
 var
     WAMgmt: Codeunit "WhatsApp Mgmt";
     ComponentsJson: Text;
-    Ok: Boolean;
+    IsSuccessful: Boolean;
 begin
-    ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"John"}]}]';
+    // Structure of Meta parameter arrays formatted into JSON
+    ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"John Doe"},{"type":"text","text":"June 15, 2026"}]}]';
 
-    Ok := WAMgmt.QueueTemplateMessage(
-        '2526XXXXXXX',
-        'payment_receipt_v1',
-        'en',
-        ComponentsJson,
-        'INV-1001',
-        'Cust. Ledger Entry',
-        Database::"Cust. Ledger Entry");
+    IsSuccessful := WAMgmt.QueueTemplateMessage(
+        '25261234567',                      // Recipient Phone No (Country Code + Number, no +)
+        'your_approved_template_name',      // Meta Template Name
+        'en',                               // Language Code
+        ComponentsJson,                     // Body parameters JSON
+        'INV-102501',                       // Reference No.
+        'Sales Invoice',                    // Reference Description/Type
+        Database::"Sales Invoice Header"    // Origin Table ID
+    );
 end;
 ```
 
-## 5.2 Stage media and queue message (with media)
+---
+
+### Scenario B: Sending a Message with an Attachment (PDF, Image, PNG)
+
+When your template requires a header attachment (like a printed Invoice PDF or Receipt PNG), stage your attachment stream first. The base app will automatically handle uploading the file to Meta, swapping the placeholder token, and preparing the queue.
+
+* **Step 1**: Stage your PDF/Document in-memory stream using `TryStageMedia`. This returns a randomized unique token placeholder and a staging `RecordId`.
+* **Step 2**: Insert the returned placeholder token inside your template components JSON array.
+* **Step 3**: Queue the message with `WithMedia = true`, supplying both the components payload and the staging record locator.
 
 ```al
 var
     WAMgmt: Codeunit "WhatsApp Mgmt";
     TempBlob: Codeunit "Temp Blob";
-    OutStr: OutStream;
-    InStr: InStream;
-    Placeholder: Text;
-    StagingRecId: RecordId;
+    PdfOutStream: OutStream;
+    PdfInStream: InStream;
+    PlaceholderToken: Text;
+    StagedMediaRecId: RecordId;
+    UploadErrorText: Text;
     ComponentsJson: Text;
-    Ok: Boolean;
+    IsQueued: Boolean;
 begin
-    // prepare file stream
-    TempBlob.CreateOutStream(OutStr);
-    OutStr.WriteText('pdf bytes here');
-    TempBlob.CreateInStream(InStr);
+    // 1. Generate or load your file/report bytes into a Temp Blob
+    TempBlob.CreateOutStream(PdfOutStream);
+    // [Fill stream with Report.SaveAs(Report::"...", ReportFormat::Pdf, OutStream) or custom code]
+    TempBlob.CreateInStream(PdfInStream);
 
-    // stage file and get placeholder token
-    StagingRecId := WAMgmt.StageMedia(Placeholder, InStr, 'INV-1001', 'pdf');
+    // 2. Stage the stream - this obtains a random safety token and saves the blob
+    if not WAMgmt.TryStageMedia(
+        PlaceholderToken, 
+        PdfInStream, 
+        'INV-102501', 
+        'pdf', 
+        StagedMediaRecId, 
+        UploadErrorText
+    ) then 
+        Error('Staging failed: %1', UploadErrorText);
 
-    // include placeholder in template header component id
-    ComponentsJson :=
-      '[{"type":"header","parameters":[{"type":"document","document":{"id":"' + Placeholder + '","filename":"INV-1001.pdf"}}]},' +
-      '{"type":"body","parameters":[{"type":"text","text":"John"}]}]';
+    // 3. Construct your JSON. Notice we assign our returned `PlaceholderToken` to the document ID.
+    // The Base App engine will automatically detect and replace this token with the actual Meta ID pre-delivery!
+    ComponentsJson := 
+      '[{"type":"header","parameters":[{"type":"document","document":{"id":"' + PlaceholderToken + '","filename":"Invoice_INV-102501.pdf"}}]},' +
+      '{"type":"body","parameters":[{"type":"text","text":"John Doe"}]}]';
 
-    Ok := WAMgmt.QueueTemplateMessage(
-        '2526XXXXXXX',
-        'order_inv_v2',
+    // 4. Queue the message targeting the staged locator
+    IsQueued := WAMgmt.QueueTemplateMessage(
+        '25261234567',
+        'document_invoice_template',
         'en',
         ComponentsJson,
-        'INV-1001',
-        'Cust. Ledger Entry',
-        Database::"Cust. Ledger Entry",
-        true,
-        StagingRecId);
+        'INV-102501',
+        'Sales Invoice',
+        Database::"Sales Invoice Header",
+        true,                // Set withMedia to true
+        StagedMediaRecId     // Connect the staged media reference
+    );
 end;
 ```
 
-## 5.3 Direct send (bypass queue)
+---
+
+### Scenario C: Direct Send (Bypassing the Queue entirely)
+
+Use this scenario if you need to dispatch a message instantly, sync-blocked on the current session, without queueing it. This is useful for high-priority notifications (e.g., OTP codes post-validation) where you want to handle failures immediately in the UI.
 
 ```al
 var
     WAMgmt: Codeunit "WhatsApp Mgmt";
+    ComponentsJson: Text;
+    IsSuccessful: Boolean;
     StatusResponse: Text;
     WAId: Text;
-    Ok: Boolean;
-    ComponentsJson: Text;
 begin
-    ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"Jane"}]}]';
-    Ok := WAMgmt.SendTemplateMessageIndividual('2526XXXXXXX', 'welcome_template', 'en', ComponentsJson, StatusResponse, WAId);
+    ComponentsJson := '[{"type":"body","parameters":[{"type":"text","text":"Jane Doe"}]}]';
+    
+    // Sends directly to the Meta API without putting it into the queue
+    IsSuccessful := WAMgmt.SendTemplateMessageIndividual(
+        '25261234567',
+        'welcome_template',
+        'en',
+        ComponentsJson,
+        StatusResponse,
+        WAId
+    );
+    
+    if not IsSuccessful then
+        Message('Direct send failed. API Response: %1', StatusResponse);
 end;
 ```
 
-## 5.4 Upload media directly
+---
+
+### Scenario D: Direct Media Upload
+
+If your application needs to upload files directly to Meta's servers (for example, caching media ahead of time or building dynamic message combinations) without using the queue staging pipeline.
 
 ```al
 var
     WAMgmt: Codeunit "WhatsApp Mgmt";
     TempBlob: Codeunit "Temp Blob";
-    OutStr: OutStream;
-    InStr: InStream;
+    FileInStream: InStream;
     MediaId: Text;
     ErrorText: Text;
-    Ok: Boolean;
+    IsUploaded: Boolean;
 begin
-    TempBlob.CreateOutStream(OutStr);
-    OutStr.WriteText('sample');
-    TempBlob.CreateInStream(InStr);
+    // Load your stream bytes into FileInStream
+    TempBlob.CreateInStream(FileInStream);
 
-    Ok := WAMgmt.TryUploadFile(InStr, 'txt', 'REF-1', MediaId, ErrorText);
+    IsUploaded := WAMgmt.TryUploadFile(
+        FileInStream, 
+        'png', 
+        'REF-001', 
+        MediaId, 
+        ErrorText
+    );
+    
+    if IsUploaded then
+        Message('Successfully uploaded to Meta. Media ID: %1', MediaId)
+    else
+        Message('Media upload failed: %1', ErrorText);
 end;
 ```
 
 ---
 
-## 6) Media staging flow (important)
+### Scenario E: Synchronization of Multilingual Templates
 
-1. Integration app creates staged record using `StageMedia(...)` and gets placeholder.
-2. Integration app inserts queue message with `WithMedia = true` and staged record id.
-3. `Upload Staged Media Task` uploads staged blob, then replaces placeholder in queue components.
-4. After replacement succeeds and all staged records for queue entry complete, queue message moves to `Pending`.
-5. Dispatcher/scheduler sends message.
+Allows developers or system administrators to pull down the registered template configurations from your Meta Business account. Doing this provides real-time access to available templates directly inside Business Central.
 
-### Guardrails currently implemented
-- Placeholder must exist in payload before replacement.
-- Payload must change after replacement.
-- Placeholder must not remain after replacement.
-- Media id must exist in payload after replacement.
-
-If validation fails, staging and queue are marked failed with error details.
-
----
-
-## 7) Queue lifecycle (summary)
-
-`Message Status Type` values include:
-- `Pending`
-- `Processing`
-- `Incomplete`
-- `Sent`
-- `Delivered`
-- `On Hold`
-- `Failed`
-
-Operational fields include retry/attempt counters, timestamps, processing worker id, schedule metadata, and error message.
+```al
+var
+    WAMgmt: Codeunit "WhatsApp Mgmt";
+begin
+    if WAMgmt.SyncTemplates() then
+        Message('Template catalogs synchronized successfully.')
+    else
+        Error('Failed to synchronize templates from Meta. Check your API Credentials.');
+end;
+```
 
 ---
 
-## 8) Operational pages
+## 3) Core DB Table & Page Directory
 
-- **WhatsApp Message Queue**: inspect statuses, reset/retry operations
-- **WhatsApp Templates**: sync templates from API
-- **Wa Media**: media records and download action
-- **Wa Staging Media List**: inspect staged records and manual upload action
-- **WhatsApp Logs**: troubleshooting trail
+These pages and tables are provided by the utility app to facilitate setup, operations, and troubleshooting:
 
----
-
-## 9) Security and permissions
-
-- This app includes permission set: `Wa Admin`
-- Pages use `AccessByPermission` based on tabledata read rights.
-- Assign `Wa Admin` only to authorized operations/admin users.
-- For broader deployment, consider adding `Wa Operator` and `Wa Viewer` role sets.
+* **WhatsApp Setup** (`Page 51100` / `Table 51100`): Configure API Keys, Credentials, Phone IDs, and default Dispatching modes.
+* **WhatsApp Message Queue** (`Page 51102` / `Table 51101`): Operational console to monitor, reset, or retry outgoing traffic statuses (`Pending`, `Incomplete`, `Processing`, `Sent`, `Failed`, `On Hold`).
+* **WhatsApp Logs** (`Page 51103` / `Table 51102`): Comprehensive telemetry containing connection failures, validation exceptions, and API response errors.
+* **WhatsApp Templates** (`Page 51101` / `Table 51103`): Repository of synchronized template definitions downloaded from your Meta Developer profile.
+* **Wa Staging Media List** (`Page 51105` / `Table 51105`): Admin console to inspect raw staged files, verify placeholder replacements, or perform manual media uploads.
 
 ---
 
-## 10) Integration guidance for dependent apps
+## 4) Setup & Platform Provisioning
 
-Keep dependent app responsibilities:
-- document/event detection
-- template mapping by business rules
-- recipient collection/normalization
-- report generation (if needed)
-- calling `WhatsApp Mgmt` APIs
+When installing this utility on a fresh environment:
 
-Keep Base App responsibilities:
-- API transport
-- queue orchestration
-- retries/dispatch
-- media staging/upload
-- operational logging
-
----
-
-## 11) Known constraints / notes
-
-- Public signatures use `Recipient` spelling.
-- Queue methods return `Boolean`; log/error fields should be inspected for operational diagnosis.
-- Prefer queue-based integration in production over direct send.
-
----
-
-## 12) CI/CD – taking this to the next level
-
-To move from manual deployment to production-grade CI/CD:
-
-### A. Repo and branching
-- Use trunk-based or GitFlow with protected `main`
-- Require PR review + passing pipeline checks
-- Versioning strategy (semantic, e.g. `1.0.0.x`)
-
-### B. Build pipeline (automated)
-For each PR/commit:
-1. Restore symbols/dependencies
-2. Compile AL app (`alc`)
-3. Run CodeCop/AppSourceCop/PerTenantExtensionCop as required
-4. Fail on warnings promoted to errors for critical rules
-5. Produce signed `.app` artifact
-
-### C. Test pipeline
-- Add separate AL **test app** depending on this Base App
-- Run automated tests in container/sandbox (BcContainerHelper or SaaS pipeline agent)
-- Minimum suites:
-  - queue insert state
-  - retry state transitions
-  - staging-to-payload replacement path
-  - dispatcher claim/release behavior
-
-### D. Environment promotion
-- Dev -> Test/UAT -> Prod promotion gates
-- Publish/install via scripts (PowerShell/Azure DevOps/GitHub Actions)
-- No direct manual prod publish except break-glass
-
-### E. Release quality gates
-- changelog generated from PR labels/commits
-- upgrade test from previous app versions
-- smoke tests post-deploy:
-  - setup load
-  - queue insert
-  - staged media upload
-  - template sync
-
-### F. Secrets and configuration
-- Store API key in secure secret store (not repo)
-- Use environment variable groups/key vault for pipeline secrets
-- Avoid hardcoded tenant/company specific config in source
-
-### G. Observability
-- Structured log policy and retention
-- Alerting thresholds (failed queue count, stale processing count)
-- Operational runbook for retry/reset/stuck records
-
-### H. App governance
-- Fill `app.json` metadata for distributable quality:
-  - `brief`, `privacyStatement`, `EULA`, `help`, `logo`
-- Consider reducing `resourceExposurePolicy` for production builds
-
----
-
-## 13) Suggested next improvements
-
-1. Add `Wa Operator` and `Wa Viewer` permission sets.
-2. Add automated tests (test app) and CI pipeline enforcement.
-3. Add retention/cleanup for queue/log/staging tables (configurable).
-4. Add correlation ids across queue/log/staging for faster incident tracing.
-5. Add webhook/status callback handling if delivery lifecycle tracking is required.
-
----
-
-If you are integrating from an implementation app, start with `WhatsApp Mgmt.QueueTemplateMessage(...)` and keep business-specific rules outside this Base App.
+1. Open **WhatsApp Setup**.
+2. Populate the parameters:
+   * **API URL**: e.g., `https://graph.facebook.com`
+   * **API Version**: e.g., `v18.0`
+   * **Phone Number ID** / **WhatsApp Business ID** / **API Key**: Acquired from your Meta Developer Account console.
+3. Configure the **Dispatch Method**:
+   * `Job Queue` (Recommended): Leverages background execution entries.
+   * `Task Scheduler`: Immediate delivery per item, running inside temporary developer task processes.
+4. **Sync Templates**: Run the `Sync Templates` action to initialize metadata schemas.
