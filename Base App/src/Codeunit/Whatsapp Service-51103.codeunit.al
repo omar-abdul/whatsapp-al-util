@@ -206,9 +206,6 @@ codeunit 51103 "WhatsApp Service"
         Response: HttpResponseMessage;
         IsSuccessful: Boolean;
         HttpStatusCode: Integer;
-        JsonObj: JsonObject;
-        JsonTok: JsonToken;
-        CrLf: Text[2];
         RequestBody: JsonObject;
         LanguageObject: JsonObject;
         TemplateObject: JsonObject;
@@ -216,9 +213,6 @@ codeunit 51103 "WhatsApp Service"
 
         RequestBodyText: Text;
     begin
-        CrLf[1] := 13;
-        CrLf[2] := 10;
-
         RequestBody.Add('messaging_product', 'whatsapp');
         RequestBody.Add('recipient_type', 'individual');
         RequestBody.Add('to', Reciepent);
@@ -250,12 +244,39 @@ codeunit 51103 "WhatsApp Service"
         if not Response.IsSuccessStatusCode() then begin
             HttpStatusCode := response.HttpStatusCode();
             Response.Content().ReadAs(ResponseMessage);
-            ErrorMessage := ResponseMessage + CrLf + 'Http Status Code: ' + Format(HttpStatusCode) + CrLf + 'Reason Phrase: ' + Response.ReasonPhrase();
+            ErrorMessage := ApiError.FormatSendFailure(ResponseMessage, HttpStatusCode, Response.ReasonPhrase());
             exit(false);
         end;
         Response.Content().ReadAs(ResponseMessage);
+        if ApiError.TryFormatGraphError(ResponseMessage, ErrorMessage) then
+            exit(false);
         exit(true);
 
+    end;
+
+    internal procedure GetPhoneNumberHealth(Url: Text; ApiKey: SecretText; var ResponseBody: Text; var ErrorMessage: Text): Boolean
+    var
+        Client: HttpClient;
+        Headers: HttpHeaders;
+        Response: HttpResponseMessage;
+        HttpStatusCode: Integer;
+    begin
+        Clear(ResponseBody);
+        Clear(ErrorMessage);
+        Headers := Client.DefaultRequestHeaders();
+        Headers.Add('Authorization', SecretStrSubstNo('Bearer %1', ApiKey));
+        if not Client.Get(Url, Response) then begin
+            ErrorMessage := 'Http Error: Failed to call WhatsApp health status.';
+            exit(false);
+        end;
+
+        Response.Content().ReadAs(ResponseBody);
+        if Response.IsSuccessStatusCode() then
+            exit(true);
+
+        HttpStatusCode := Response.HttpStatusCode();
+        ErrorMessage := ApiError.FormatSendFailure(ResponseBody, HttpStatusCode, Response.ReasonPhrase());
+        exit(false);
     end;
 
     internal procedure GetMediaDownloadUrl(URL: Text; ApiKey: SecretText; var DownloadUrl: Text; var MimeType: Text; var ErrorMessage: Text): Boolean
@@ -373,8 +394,11 @@ codeunit 51103 "WhatsApp Service"
                 exit('application/vnd.ms-excel');
             'xlsx':
                 exit('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            else
-                exit('application/octet-stream');
+        else
+            exit('application/octet-stream');
         end;
     end;
+
+    var
+        ApiError: Codeunit "WA Api Error";
 }

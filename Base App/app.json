@@ -11,7 +11,13 @@
   "url": "https://www.sarinanalytics.com",
   "logo": "",
   "dependencies": [],
-  "internalsVisibleTo": [],
+  "internalsVisibleTo": [
+    {
+      "id": "3b33e7c4-9b79-4582-81d7-8d4df6cea8db",
+      "name": "Test App",
+      "publisher": "Default Publisher"
+    }
+  ],
   "screenshots": [],
   "platform": "1.0.0.0",
   "application": "27.0.0.0",

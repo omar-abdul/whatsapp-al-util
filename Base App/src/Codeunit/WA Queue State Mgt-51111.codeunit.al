@@ -38,25 +38,43 @@ codeunit 51111 "WA Queue State Mgt"
         if not MessageQueue.Get(EntryNo) then
             exit;
 
-        if StatusTxt = 'accepted' then
-            MessageQueue."Message Status" := MessageQueue."Message Status"::Sent
-        else
-            if StatusTxt = 'held_for_quality_assessment' then
-                MessageQueue."Message Status" := MessageQueue."Message Status"::"On Hold"
-            else begin
+        if StatusTxt = 'accepted' then begin
+            MessageQueue."Message Status" := MessageQueue."Message Status"::Sent;
+            MessageQueue."Error Message" := '';
+            MessageQueue."Last Error At" := 0DT;
+            Logger.LogWithContext(
+                'WhatsApp accepted send request ' + WAId + '. Status accepted is not delivery confirmation.',
+                'Info',
+                'WA Queue State Mgt.MarkSendSuccess',
+                EntryNo,
+                0,
+                MessageQueue."Reference No.");
+        end else
+            if StatusTxt = 'held_for_quality_assessment' then begin
+                MessageQueue."Message Status" := MessageQueue."Message Status"::"On Hold";
+                MessageQueue."Error Message" := '';
+                MessageQueue."Last Error At" := 0DT;
                 Logger.LogWithContext(
-                    'Unexpected message_status "' + StatusTxt + '". Marking as Failed.',
+                    'WhatsApp held send request ' + WAId + ' for quality assessment.',
                     'Warning',
                     'WA Queue State Mgt.MarkSendSuccess',
                     EntryNo,
                     0,
                     MessageQueue."Reference No.");
+            end else begin
                 MessageQueue."Message Status" := MessageQueue."Message Status"::Failed;
+                MessageQueue."Error Message" := CopyStr('Unexpected message_status "' + StatusTxt + '".', 1, MaxStrLen(MessageQueue."Error Message"));
+                MessageQueue."Last Error At" := CurrentDateTime();
+                Logger.LogWithContext(
+                    MessageQueue."Error Message",
+                    'Warning',
+                    'WA Queue State Mgt.MarkSendSuccess',
+                    EntryNo,
+                    0,
+                    MessageQueue."Reference No.");
             end;
 
         MessageQueue."WhatsApp Message ID" := CopyStr(WAId, 1, MaxStrLen(MessageQueue."WhatsApp Message ID"));
-        MessageQueue."Error Message" := '';
-        MessageQueue."Last Error At" := 0DT;
         MessageQueue."Processing Started At" := 0DT;
         MessageQueue."Processing Worker Id" := '';
         MessageQueue."Next Attempt At" := 0DT;
@@ -79,6 +97,13 @@ codeunit 51111 "WA Queue State Mgt"
         MessageQueue."Processing Worker Id" := '';
         MessageQueue."Next Attempt At" := 0DT;
         MessageQueue.Modify(true);
+        Logger.LogWithContext(
+            'WhatsApp send marked Failed: ' + MessageQueue."Error Message",
+            'Error',
+            'WA Queue State Mgt.MarkSendFailure',
+            EntryNo,
+            0,
+            MessageQueue."Reference No.");
         Commit();
     end;
 

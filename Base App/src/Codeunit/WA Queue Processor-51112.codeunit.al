@@ -13,6 +13,8 @@ codeunit 51112 "WA Queue Processor"
         WhatsAppMessageId: Text;
         RetryDelayMs: Integer;
         ShouldRetry: Boolean;
+        ApiError: Codeunit "WA Api Error";
+        Logger: Codeunit Logger;
     begin
         if EntryNo = 0 then
             exit(false);
@@ -33,6 +35,19 @@ codeunit 51112 "WA Queue Processor"
         if WhatsAppMgmt.SendTemplateMessageIndividual(MessageQueue."Recipient Phone Number", MessageQueue."Template Name", MessageQueue."Language Code", ComponentsText, StatusText, WhatsAppMessageId) then begin
             QueueState.MarkSendSuccess(EntryNo, StatusText, WhatsAppMessageId);
             exit(true);
+        end;
+
+        Logger.LogWithContext(
+            'WhatsApp send failed: ' + StatusText,
+            'Error',
+            'WA Queue Processor.ProcessQueueEntry',
+            EntryNo,
+            0,
+            MessageQueue."Reference No.");
+
+        if ApiError.IsNonRetryableFailure(StatusText) then begin
+            QueueState.MarkSendFailure(EntryNo, StatusText);
+            exit(false);
         end;
 
         ShouldRetry := QueueState.ReleaseClaimToPending(EntryNo, StatusText, RetryDelayMs);

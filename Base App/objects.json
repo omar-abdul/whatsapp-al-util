@@ -31,7 +31,8 @@
     "51110": "WA Setup Validator",
     "51111": "WA Queue State Mgt",
     "51112": "WA Queue Processor",
-    "51113": "WA Media Mgt"
+    "51113": "WA Media Mgt",
+    "51114": "WA Api Error"
   },
   "reports": {},
   "reportextensions": {},

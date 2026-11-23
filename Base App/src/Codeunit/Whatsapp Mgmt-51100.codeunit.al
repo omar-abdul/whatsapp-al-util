@@ -156,8 +156,12 @@ codeunit 51100 "WhatsApp Mgmt"
         ResponseMessage: Text;
         ErrorMessage: Text;
         URL: Text;
+        HealthUrl: Text;
+        HealthBody: Text;
+        BlockReason: Text;
         ApiKey: SecretText;
         PhoneNumberID: Text[100];
+        ApiError: Codeunit "WA Api Error";
     begin
         Clear(StatusResponse);
         Clear(WAId);
@@ -190,15 +194,51 @@ codeunit 51100 "WhatsApp Mgmt"
             exit(false);
         end;
 
+        HealthUrl := WhatsAppSetup."API URL" + '/' + Format(WhatsAppSetup."API Version") + '/' + PhoneNumberID + '?fields=health_status';
+        if not WhatsAppService.GetPhoneNumberHealth(HealthUrl, ApiKey, HealthBody, ErrorMessage) then
+            Logger.LogWithContext(
+                'WhatsApp health check could not be read. Send will continue. ' + ErrorMessage,
+                'Warning',
+                'WhatsApp Mgmt.SendTemplateMessageIndividual',
+                0,
+                0,
+                '')
+        else
+            if ApiError.HealthStatusBlocksSending(HealthBody, BlockReason) then begin
+                StatusResponse := CopyStr(BlockReason, 1, MaxStrLen(StatusResponse));
+                Logger.LogWithContext(
+                    'WhatsApp send blocked: ' + StatusResponse,
+                    'Error',
+                    'WhatsApp Mgmt.SendTemplateMessageIndividual',
+                    0,
+                    0,
+                    '');
+                exit(false);
+            end;
+
         if WhatsAppService.SendTemplateMessageIndividualImp(URL, Recipient, TemplateName, LanguageCode, Components, ApiKey, ResponseMessage, ErrorMessage) then begin
             if not TryParseSendResponse(ResponseMessage, StatusResponse, WAId, ErrorMessage) then begin
                 StatusResponse := CopyStr(ErrorMessage, 1, MaxStrLen(StatusResponse));
+                Logger.LogWithContext(
+                    'WhatsApp send rejected: ' + StatusResponse,
+                    'Error',
+                    'WhatsApp Mgmt.SendTemplateMessageIndividual',
+                    0,
+                    0,
+                    '');
                 exit(false);
             end;
             exit(true);
         end;
 
         StatusResponse := CopyStr(ErrorMessage, 1, MaxStrLen(StatusResponse));
+        Logger.LogWithContext(
+            'WhatsApp send rejected: ' + StatusResponse,
+            'Error',
+            'WhatsApp Mgmt.SendTemplateMessageIndividual',
+            0,
+            0,
+            '');
         exit(false);
     end;
 

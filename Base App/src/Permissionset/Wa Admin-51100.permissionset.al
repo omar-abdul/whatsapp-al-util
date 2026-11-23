@@ -40,5 +40,6 @@ permissionset 51100 "Wa Admin"
         codeunit "WA Setup Validator" = X,
         codeunit "WA Queue State Mgt" = X,
         codeunit "WA Queue Processor" = X,
-        codeunit "WA Media Mgt" = X;
+        codeunit "WA Media Mgt" = X,
+        codeunit "WA Api Error" = X;
 }

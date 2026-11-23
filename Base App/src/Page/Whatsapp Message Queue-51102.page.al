@@ -25,8 +25,14 @@ page 51102 "WhatsApp Message Queue"
                 field("Language Code"; Rec."Language Code") { }
                 field("Components"; Rec."Components") { }
                 field("Date Created"; Rec."Date Created") { }
-                field("Message Status"; Rec."Message Status") { }
-                field("Error Message"; Rec."Error Message") { }
+                field("Message Status"; Rec."Message Status")
+                {
+                    ToolTip = 'Sent means WhatsApp accepted the request. A payment or billing block is stored as Failed, with the reason in Error Message and on WhatsApp Logs.';
+                }
+                field("Error Message"; Rec."Error Message")
+                {
+                    ToolTip = 'WhatsApp error text for the latest failed attempt, including payment error 131042 and a blocked account health check.';
+                }
                 field("Retry Count"; Rec."Retry Count") { }
                 field("Attempt Count"; Rec."Attempt Count") { }
                 field("Last Attempt At"; Rec."Last Attempt At") { }
